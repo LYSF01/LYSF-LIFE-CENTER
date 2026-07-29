@@ -118,7 +118,13 @@ Kurallar:
   // 1. AI Music Generation via Lyria-3-clip-preview / Lyria-3-pro-preview
   app.post("/api/gemini/generate-music", async (req, res) => {
     try {
-      const { prompt, length } = req.body;
+      const body = (req.body && typeof req.body === "object" && !Array.isArray(req.body)) ? req.body : {};
+      const rawPrompt = (body as { prompt?: unknown }).prompt;
+      const rawLength = (body as { length?: unknown }).length;
+
+      const prompt = typeof rawPrompt === "string" ? rawPrompt : "";
+      const length = typeof rawLength === "string" ? rawLength : "";
+
       if (!process.env.GEMINI_API_KEY) {
         return res.status(500).json({ error: "Sistemde Gemini API anahtarı tanımlı değil." });
       }

@@ -1,0 +1,176 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ---- GLOBALS & FUNCTIONS ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'onlynail.co@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN')
+      );
+    }
+    
+    function isManager() {
+      return isSignedIn() && (
+        isAdmin() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'MANAGER' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'FINANCE_MANAGER' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'OPS_MANAGER'
+        ))
+      );
+    }
+    
+    // ---- USERS ----
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (request.auth.uid == userId || isAdmin() || isManager());
+    }
+    
+    // ---- CUSTOMERS ----
+    match /customers/{customerId} {
+      allow read, create, update: if true;
+      allow delete: if isSignedIn();
+    }
+
+    // ---- STAFF ----
+    match /staff/{staffId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // ---- APPOINTMENTS ----
+    match /appointments/{appId} {
+      allow read, create, update: if true;
+      allow delete: if isSignedIn();
+    }
+
+    // ---- SERVICES ----
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // ---- PRODUCTS ----
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // ---- TRANSACTIONS ----
+    match /transactions/{txnId} {
+      allow read, create, update: if true;
+      allow delete: if isSignedIn();
+    }
+
+    // ---- NOTIFICATIONS ----
+    match /notifications/{notifId} {
+      allow read, create, update, delete: if true;
+    }
+
+    // ---- EVOLUTIONS / APPLIED EVOLUTIONS ----
+    match /appliedEvolutions/{evoId} {
+      allow read, write: if true;
+    }
+
+    match /systemErrors/{errorId} {
+      allow read, create, update, delete: if true;
+    }
+
+    // ---- EXPENSES ----
+    match /expenses/{expenseId} {
+      allow read, write: if true;
+    }
+
+    // ---- DRINKS ----
+    match /drinks/{drinkId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // ---- DRINK ORDERS ----
+    match /drinkOrders/{drinkOrderId} {
+      allow read, create, update, delete: if true;
+    }
+
+    // ---- LOYALTY RULES ----
+    match /loyaltyRules/{ruleId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // ---- PACKAGES / SERVICE PACKAGES ----
+    match /servicePackages/{pkgId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // ---- DEVICES ----
+    match /devices/{deviceId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // ---- AUDIT LOGS ----
+    match /auditLogs/{logId} {
+      allow read, create, update: if true;
+      allow delete: if isSignedIn();
+    }
+    
+    // ---- SYSTEM CONFIG ----
+    match /systemConfig/{configId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // ---- INQUIRIES & WEBSITE CONTACTS ----
+    match /inquiries/{inquiryId} {
+      allow read, create, update, delete: if true;
+    }
+
+    // ---- QUICK RESPONSES TEMPLATES ----
+    match /quick_responses/{responseId} {
+      allow read, write: if true;
+    }
+
+    // ---- SKIN ANALYSES & DIAGNOSTICS ----
+    match /skin_analyses/{analysisId} {
+      allow read, create, update, delete: if true;
+    }
+
+    // ---- SYSTEM LANDING & UI CONFIGURATIONS ----
+    match /system/{docId} {
+      allow read, write: if true;
+    }
+
+    // ---- SYSTEM EVOLUTIONS ----
+    match /systemEvolutions/{evoId} {
+      allow read, write: if true;
+    }
+
+    // ---- PENDING CHECKOUTS ----
+    match /pendingCheckouts/{checkoutId} {
+      allow read, create, update, delete: if true;
+    }
+
+    // ---- JOURNAL ENTRIES ----
+    match /journal_entries/{entryId} {
+      allow read, write: if true;
+    }
+
+    // ---- MEDIA LIBRARY ----
+    match /mediaLibrary/{itemId} {
+      allow read, write: if true;
+    }
+
+    // ---- CAMPAIGNS ----
+    match /campaigns/{campaignId} {
+      allow read, write: if true;
+    }
+  }
+}
+

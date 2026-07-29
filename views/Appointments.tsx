@@ -1,20 +1,47 @@
 
 import React, { useState, useMemo } from 'react';
 import { useSalon } from '../store/SalonContext';
+import { MembershipTier } from '../types';
 import { optimizeSchedule } from '../geminiService';
 import { Calendar, Clock, MessageSquare, Plus, Trash2, X, User, Activity, MessageCircle, ChevronLeft, ChevronRight, CheckCircle2, Bell, Send, Sparkles, TrendingUp, Zap } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 
 export const Appointments: React.FC = () => {
-  const { appointments, customers, services, staff, addAppointment, updateAppointmentStatus, deleteData, currentRole } = useSalon();
+  const { appointments, customers, services, staff, addAppointment, updateAppointmentStatus, deleteData, currentRole, updateAppointment, getSmartUpsell, addCustomer, showToast } = useSalon();
   const [showForm, setShowForm] = useState(false);
+  const [showQuickCustomerForm, setShowQuickCustomerForm] = useState(false);
+  const [upsell, setUpsell] = useState<{ serviceId: string; reason: string; pitch: string } | null>(null);
+  const [loadingUpsell, setLoadingUpsell] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-  const [newApp, setNewApp] = useState({ customerId: '', serviceId: '', staffId: '', date: new Date().toISOString().split('T')[0], time: '' });
+  const [newApp, setNewApp] = useState({ 
+    customerId: '', 
+    serviceId: '', 
+    staffId: '', 
+    date: new Date().toISOString().split('T')[0], 
+    time: '',
+    depositAmount: 0,
+    depositPaid: false
+  });
   const [viewMode, setViewMode] = useState<'TIME' | 'STAFF'>('TIME');
   
   // Optimization States
   const [showOptimization, setShowOptimization] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [optimizationResult, setOptimizationResult] = useState<any>(null);
+
+  React.useEffect(() => {
+    const fetchUpsell = async () => {
+      if (newApp.customerId && newApp.serviceId) {
+        setLoadingUpsell(true);
+        const suggestion = await getSmartUpsell(newApp.customerId, newApp.serviceId);
+        setUpsell(suggestion);
+        setLoadingUpsell(false);
+      } else {
+        setUpsell(null);
+      }
+    };
+    fetchUpsell();
+  }, [newApp.customerId, newApp.serviceId]);
 
   // Saat Dilimleri (09:00 - 20:00)
   const timeSlots = Array.from({ length: 12 }, (_, i) => {
@@ -41,9 +68,24 @@ export const Appointments: React.FC = () => {
       id: Math.random().toString(36).substr(2, 9),
       ...newApp,
       status: 'PENDING',
-      reminderSent: false
+      reminderSent: false,
+      depositAmount: Number(newApp.depositAmount),
+      depositPaid: newApp.depositPaid
     });
     setShowForm(false);
+    setNewApp({ 
+      customerId: '', 
+      serviceId: '', 
+      staffId: '', 
+      date: new Date().toISOString().split('T')[0], 
+      time: '',
+      depositAmount: 0,
+      depositPaid: false
+    });
+  };
+
+  const toggleDepositPaid = (app: any) => {
+    updateAppointment({ ...app, depositPaid: !app.depositPaid });
   };
 
   const handleNotifyWhatsApp = (customer: any, app: any) => {
@@ -63,7 +105,7 @@ export const Appointments: React.FC = () => {
           return;
       }
 
-      if (confirm(`Bugün tarihli ${todaysAppointments.length} adet randevu için WhatsApp hatırlatması gönderilsin mi?`)) {
+      if (window.confirm(`Bugün tarihli ${todaysAppointments.length} adet randevu için WhatsApp hatırlatması gönderilsin mi?`)) {
           alert(`✅ İŞLEM BAŞLATILDI: ${todaysAppointments.length} kişiye 'Bugün Randevunuz Var' mesajı gönderim kuyruğuna alındı.`);
       }
   };
@@ -196,7 +238,17 @@ export const Appointments: React.FC = () => {
                                            <Clock size={14} className={app.status === 'COMPLETED' ? "text-emerald-500" : "text-rose-500"} />
                                            <span className="text-sm font-black text-slate-900">{app.time}</span>
                                         </div>
-                                        {app.status === 'COMPLETED' && <CheckCircle2 size={16} className="text-emerald-500" />}
+                                        <div className="flex items-center gap-2">
+                                           {app.depositAmount > 0 && (
+                                              <button 
+                                                onClick={() => toggleDepositPaid(app)}
+                                                className={`text-[9px] font-black px-2 py-1 rounded-lg uppercase tracking-widest transition-all ${app.depositPaid ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600 animate-pulse'}`}
+                                              >
+                                                {app.depositPaid ? 'DEPOZİTO OK' : `${app.depositAmount} TL BEKLİYOR`}
+                                              </button>
+                                           )}
+                                           {app.status === 'COMPLETED' && <CheckCircle2 size={16} className="text-emerald-500" />}
+                                        </div>
                                      </div>
                                      
                                      <div>
@@ -213,12 +265,18 @@ export const Appointments: React.FC = () => {
 
                                      {/* Actions Overlay */}
                                      <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <button onClick={() => handleNotifyWhatsApp(customer, app)} className="p-2 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-500 hover:text-white" title="WhatsApp"><MessageCircle size={14}/></button>
+                                        <button onClick={() => handleNotifyWhatsApp(customer, app)} className="p-2 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-500 hover:text-white" title="WhatsApp Hatırlatma"><MessageCircle size={14}/></button>
                                         {app.status === 'PENDING' && (
+                                           <>
+                                              <button onClick={() => updateAppointmentStatus(app.id, 'CONFIRMED')} className="p-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-500 hover:text-white" title="Onayla"><CheckCircle2 size={14}/></button>
+                                              <button onClick={() => updateAppointmentStatus(app.id, 'CANCELLED')} className="p-2 bg-rose-50 text-rose-600 rounded-xl hover:bg-rose-500 hover:text-white" title="İptal Et"><X size={14}/></button>
+                                           </>
+                                        )}
+                                        {app.status === 'CONFIRMED' && (
                                            <button onClick={() => updateAppointmentStatus(app.id, 'COMPLETED')} className="p-2 bg-indigo-50 text-indigo-600 rounded-xl hover:bg-indigo-500 hover:text-white" title="Tamamla"><CheckCircle2 size={14}/></button>
                                         )}
                                         {currentRole === 'MANAGER' && (
-                                           <button onClick={() => deleteData(app.id, 'APPOINTMENT')} className="p-2 bg-rose-50 text-rose-600 rounded-xl hover:bg-rose-500 hover:text-white" title="Sil"><Trash2 size={14}/></button>
+                                           <button onClick={(e) => { e.stopPropagation(); if(window.confirm('Randevuyu silmek istediğinize emin misiniz?')) deleteData(app.id, 'APPOINTMENT'); }} className="p-2 bg-rose-50 text-rose-600 rounded-xl hover:bg-rose-500 hover:text-white" title="Sil"><Trash2 size={14}/></button>
                                         )}
                                      </div>
                                   </div>
@@ -271,12 +329,18 @@ export const Appointments: React.FC = () => {
                                              </div>
                                              
                                              <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity bg-white/80 backdrop-blur-sm p-1 rounded-lg">
-                                                 <button onClick={() => handleNotifyWhatsApp(customer, app)} className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-500 hover:text-white"><MessageCircle size={12}/></button>
+                                                 <button onClick={() => handleNotifyWhatsApp(customer, app)} className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-500 hover:text-white" title="WhatsApp Hatırlatma"><MessageCircle size={12}/></button>
                                                  {app.status === 'PENDING' && (
-                                                     <button onClick={() => updateAppointmentStatus(app.id, 'COMPLETED')} className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-500 hover:text-white"><CheckCircle2 size={12}/></button>
+                                                     <>
+                                                        <button onClick={() => updateAppointmentStatus(app.id, 'CONFIRMED')} className="p-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-500 hover:text-white" title="Onayla"><CheckCircle2 size={12}/></button>
+                                                        <button onClick={() => updateAppointmentStatus(app.id, 'CANCELLED')} className="p-1.5 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-500 hover:text-white" title="İptal Et"><X size={12}/></button>
+                                                     </>
+                                                 )}
+                                                 {app.status === 'CONFIRMED' && (
+                                                     <button onClick={() => updateAppointmentStatus(app.id, 'COMPLETED')} className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-500 hover:text-white" title="Tamamla"><CheckCircle2 size={12}/></button>
                                                  )}
                                                  {currentRole === 'MANAGER' && (
-                                                     <button onClick={() => deleteData(app.id, 'APPOINTMENT')} className="p-1.5 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-500 hover:text-white"><Trash2 size={12}/></button>
+                                                     <button onClick={(e) => { e.stopPropagation(); if(window.confirm('Randevuyu silmek istediğinize emin misiniz?')) deleteData(app.id, 'APPOINTMENT'); }} className="p-1.5 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-500 hover:text-white"><Trash2 size={12}/></button>
                                                  )}
                                              </div>
                                          </div>
@@ -297,17 +361,124 @@ export const Appointments: React.FC = () => {
          )}
       </div>
 
+      {/* Hızlı Müşteri Ekleme Modalı */}
+      <AnimatePresence>
+        {showQuickCustomerForm && (
+          <div className="fixed inset-0 z-[160] flex items-center justify-center bg-slate-900/95 backdrop-blur-md p-4">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 40 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 40 }}
+              className="bg-white w-full max-w-md rounded-[2.5rem] shadow-3xl overflow-hidden flex flex-col relative border border-white/20"
+            >
+              <div className="p-6 md:p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-emerald-500 rounded-2xl flex items-center justify-center shadow-lg text-white">
+                    <Zap size={24} />
+                  </div>
+                  <div>
+                    <h3 className="text-xl md:text-2xl font-black italic tracking-tighter text-slate-900 leading-none">
+                      Hızlı Kayıt
+                    </h3>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+                      Saniyeler içinde müşteri ekle
+                    </p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => setShowQuickCustomerForm(false)} 
+                  className="p-3 bg-white text-slate-500 rounded-full hover:bg-rose-500 hover:text-white transition-all shadow-sm border border-slate-100"
+                >
+                  <X size={20}/>
+                </button>
+              </div>
+
+              <div className="p-6 md:p-8 space-y-6">
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const fd = new FormData(e.target as HTMLFormElement);
+                  const custId = `cust_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+                  const newCust: any = { 
+                      id: custId, 
+                      fullName: fd.get('name'), 
+                      phone: fd.get('phone'), 
+                      tcNo: '', 
+                      tier: MembershipTier.BRONZE, 
+                      branchId: 'b1', 
+                      dna: { 
+                          spendingPattern: 50, 
+                          churnRisk: 10, 
+                          packagePropensity: 50, 
+                          luxuryTrendScore: 50, 
+                          nextVisitPrediction: '', 
+                          loyaltyPuan: 100, 
+                          totalSpent: 0 
+                      }, 
+                      packages: [], 
+                      history: [], 
+                      consentSigned: false, 
+                      signedDocuments: [], 
+                      preferences: { music: '', drink: '', notes: '' }, 
+                      bodyAnalysis: [], 
+                      gallery: [], 
+                      specialPriceList: {}, 
+                      loyaltyStamps: { skinCare: 0, nail: 0 }, 
+                      dietPassword: '',
+                      birthDate: '',
+                      gender: 'OTHER',
+                      occupation: '',
+                      email: '',
+                      address: '',
+                      instagram: '',
+                      medicalHistory: {
+                          allergies: [],
+                          skinConditions: [],
+                          medications: [],
+                          notes: ''
+                      }
+                  };
+                  addCustomer(newCust);
+                  setNewApp(prev => ({ ...prev, customerId: custId }));
+                  setShowQuickCustomerForm(false);
+                  showToast("Müşteri hızlı kayıt ile eklendi!", "SUCCESS");
+                }} className="space-y-6">
+                  
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Ad Soyad</label>
+                    <input name="name" placeholder="Müşteri Adı Soyadı" className="w-full p-4 bg-slate-50 border-2 border-transparent rounded-2xl font-bold text-sm outline-none focus:border-emerald-500 focus:bg-white transition-all shadow-inner" required autoFocus/>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Telefon Gsm</label>
+                    <input name="phone" placeholder="05XX XXX XX XX" className="w-full p-4 bg-slate-50 border-2 border-transparent rounded-2xl font-bold text-sm outline-none focus:border-emerald-500 focus:bg-white transition-all shadow-inner font-mono" required />
+                  </div>
+
+                  <button type="submit" className="w-full py-5 bg-emerald-500 text-white rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-emerald-600 transition-all flex justify-center items-center gap-2 shadow-xl shadow-emerald-500/20 mt-4">
+                      Kaydet & Randevuya Aktar <Zap size={18} />
+                  </button>
+                </form>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Randevu Ekleme Modalı */}
       {showForm && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-4">
-          <div className="bg-white w-full max-w-xl rounded-[3rem] p-10 shadow-3xl animate-in zoom-in-95">
+          <div className="bg-white text-slate-900 w-full max-w-xl rounded-[3rem] p-10 shadow-3xl animate-in zoom-in-95">
             <div className="flex justify-between items-center mb-10">
               <h3 className="text-2xl font-black italic">Randevu Oluştur</h3>
               <button onClick={() => setShowForm(false)} className="p-2 hover:bg-slate-100 rounded-full"><X /></button>
             </div>
             <div className="space-y-6">
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 mb-2 block">Müşteri Seç</label>
+                <div className="flex justify-between items-center mb-2">
+                  <label className="text-[10px] font-black uppercase text-slate-400 block">Müşteri Seç</label>
+                  <button type="button" onClick={() => setShowQuickCustomerForm(true)} className="flex items-center gap-1 text-[10px] font-black uppercase text-emerald-500 hover:text-emerald-600 transition-colors">
+                    <Zap size={12} /> Hızlı Kayıt
+                  </button>
+                </div>
                 <select value={newApp.customerId} onChange={e => setNewApp({...newApp, customerId: e.target.value})} className="w-full p-4 bg-slate-50 rounded-2xl border border-slate-200 font-bold outline-none focus:border-slate-900 transition-all">
                   <option value="">Seçiniz...</option>
                   {customers.map(c => <option key={c.id} value={c.id}>{c.fullName}</option>)}
@@ -365,6 +536,40 @@ export const Appointments: React.FC = () => {
                         </optgroup>
                     ))}
                   </select>
+                  
+                  {/* AI SMART UPSELL */}
+                  <AnimatePresence>
+                    {loadingUpsell && (
+                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 flex items-center gap-2 text-[10px] font-bold text-indigo-500 italic">
+                        <Sparkles className="animate-pulse" size={14}/> AI Öneri Hazırlıyor...
+                      </motion.div>
+                    )}
+                    {upsell && !loadingUpsell && (
+                      <motion.div 
+                        initial={{ opacity: 0, y: -10 }} 
+                        animate={{ opacity: 1, y: 0 }}
+                        className="mt-4 p-4 bg-indigo-50 border border-indigo-100 rounded-2xl relative overflow-hidden group"
+                      >
+                        <div className="absolute top-0 right-0 p-2 bg-indigo-500 text-white rounded-bl-xl text-[8px] font-black tracking-widest">AI ÖNERİSİ</div>
+                        <div className="flex items-start gap-3">
+                          <div className="p-2 bg-white rounded-lg text-indigo-500 shadow-sm"><Zap size={16}/></div>
+                          <div>
+                            <p className="text-[11px] font-black text-indigo-900 italic mb-1">"{upsell.pitch}"</p>
+                            <p className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest">{upsell.reason}</p>
+                            <button 
+                              onClick={() => {
+                                setNewApp({ ...newApp, serviceId: upsell.serviceId });
+                                setUpsell(null);
+                              }}
+                              className="mt-3 text-[9px] font-black text-indigo-600 hover:text-indigo-800 underline underline-offset-4"
+                            >
+                              ÖNERİLEN HİZMETE GEÇ
+                            </button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
                 <div>
                   <label className="text-[10px] font-black uppercase text-slate-400 mb-2 block">Uzman</label>
@@ -384,6 +589,35 @@ export const Appointments: React.FC = () => {
                   <input type="time" value={newApp.time} onChange={e => setNewApp({...newApp, time: e.target.value})} className="w-full p-4 bg-slate-50 rounded-2xl border border-slate-200 font-bold outline-none focus:border-slate-900 transition-all" />
                 </div>
               </div>
+
+              <div className="p-6 bg-amber-50 rounded-[2rem] border border-amber-100">
+                 <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                       <Zap size={18} className="text-amber-500" />
+                       <span className="text-xs font-black italic">VIP Depozito Ayarı</span>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" checked={newApp.depositPaid} onChange={e => setNewApp({...newApp, depositPaid: e.target.checked})} className="sr-only peer" />
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                      <span className="ml-3 text-[10px] font-black uppercase text-slate-500">Ödendi</span>
+                    </label>
+                 </div>
+                 <div className="flex items-center gap-4">
+                    <div className="flex-1">
+                       <input 
+                          type="number" 
+                          placeholder="Depozito Tutarı (TL)" 
+                          value={newApp.depositAmount || ''} 
+                          onChange={e => setNewApp({...newApp, depositAmount: Number(e.target.value)})}
+                          className="w-full p-4 bg-white rounded-xl border border-amber-200 font-bold outline-none focus:border-amber-500 transition-all text-sm"
+                       />
+                    </div>
+                    <p className="text-[10px] text-amber-600 font-medium leading-tight max-w-[150px]">
+                       VIP randevularda gelmeme riskine karşı ön ödeme tutarı girin.
+                    </p>
+                 </div>
+              </div>
+
               <button onClick={handleAdd} className="w-full py-5 bg-slate-900 text-white rounded-2xl font-black text-lg hover:bg-black transition-all shadow-xl">Randevuyu Kaydet</button>
             </div>
           </div>

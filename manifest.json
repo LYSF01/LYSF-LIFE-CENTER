@@ -1,7 +1,7 @@
 
 {
-  "name": "L'YSF LIFE CENTER | Enterprise AI",
-  "short_name": "L'YSF",
+  "name": "L'YSF VIP Life Center",
+  "short_name": "L'YSF VIP",
   "description": "Next-gen wellness management system with German-discipline financial auditing and AI predictive growth.",
   "start_url": "/",
   "display": "standalone",
@@ -10,13 +10,13 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3662/3662817.png",
+      "src": "https://cdn-icons-png.flaticon.com/512/616/616490.png",
       "type": "image/png",
       "sizes": "192x192",
       "purpose": "any"
     },
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3662/3662817.png",
+      "src": "https://cdn-icons-png.flaticon.com/512/616/616490.png",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any maskable"

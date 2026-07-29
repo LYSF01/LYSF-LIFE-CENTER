@@ -18,7 +18,8 @@
     "strict": false,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
-    "noFallthroughCasesInSwitch": false
+    "noFallthroughCasesInSwitch": false,
+    "types": ["vite/client"]
   },
   "include": ["index.tsx", "App.tsx", "components", "views", "store", "services", "geminiService.ts", "firebaseConfig.ts", "types.ts"],
   "exclude": ["src"],

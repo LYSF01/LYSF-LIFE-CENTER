@@ -6,7 +6,7 @@ import {
   Plus, Trash2, Minus, ReceiptText, User, 
   UserCheck, ChevronRight, X, CheckCircle2,
   History, Flame, Zap, BrainCircuit, Crown, TrendingUp,
-  Package, Scissors, Box
+  Package, Scissors, Box, QrCode, Copy, LogOut
 } from 'lucide-react';
 
 interface BasketItem {
@@ -18,7 +18,7 @@ interface BasketItem {
 }
 
 export const StaffTerminal: React.FC = () => {
-  const { customers, services, servicePackages, completeSale, staff, addNotification, transactions } = useSalon();
+  const { customers, services, servicePackages, products, completeSale, staff, addNotification, transactions, createPendingCheckout } = useSalon();
   
   // States
   const [selectedCustomer, setSelectedCustomer] = useState(customers[0]?.id || '');
@@ -28,11 +28,14 @@ export const StaffTerminal: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   
   // Item Selection State
-  const [activeTab, setActiveTab] = useState<'SERVICES' | 'PACKAGES'>('SERVICES');
+  const [activeTab, setActiveTab] = useState<'SERVICES' | 'PACKAGES' | 'PRODUCTS'>('SERVICES');
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
+  const [barcodeInput, setBarcodeInput] = useState('');
   
   const [basket, setBasket] = useState<BasketItem[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [checkoutCode, setCheckoutCode] = useState<string | null>(null);
+  const [showCodeModal, setShowCodeModal] = useState(false);
 
   // Filters
   const serviceCategories = ['ALL', 'SKIN_CARE', 'NAIL', 'DIET', 'GENERAL'];
@@ -44,12 +47,33 @@ export const StaffTerminal: React.FC = () => {
             const matchesCat = activeCategory === 'ALL' || s.category === activeCategory;
             return matchesSearch && matchesCat;
         }).map(s => ({ ...s, type: 'SERVICE' as const }));
-    } else {
+    } else if (activeTab === 'PACKAGES') {
         // Packages
         return servicePackages.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))
             .map(p => ({ ...p, type: 'PACKAGE' as const, category: 'PACKAGE' }));
+    } else {
+        // Products
+        return products.filter(p => {
+            const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                 (p.barcode && p.barcode.includes(searchTerm));
+            const matchesCat = activeCategory === 'ALL' || p.category === activeCategory;
+            return matchesSearch && matchesCat;
+        }).map(p => ({ ...p, type: 'PRODUCT' as const, price: p.salePrice }));
     }
-  }, [services, servicePackages, searchTerm, activeCategory, activeTab]);
+  }, [services, servicePackages, products, searchTerm, activeCategory, activeTab]);
+
+  const handleBarcodeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!barcodeInput) return;
+    
+    const product = products.find(p => p.barcode === barcodeInput);
+    if (product) {
+        addToBasket({ ...product, type: 'PRODUCT', price: product.salePrice });
+        setBarcodeInput('');
+    } else {
+        alert('Ürün bulunamadı!');
+    }
+  };
 
   // --- AI INSIGHT ENGINE ---
   const aiInsights = useMemo(() => {
@@ -166,8 +190,53 @@ export const StaffTerminal: React.FC = () => {
     setIsProcessing(false);
   };
 
+  const handleGenerateCode = async () => {
+    if (basket.length === 0) return alert("Lütfen en az bir kalem ekleyin.");
+    if (!selectedCustomer || !selectedStaff) return alert("Müşteri ve Uzman seçimi zorunludur.");
+
+    setIsProcessing(true);
+    try {
+      const itemsForSale = basket.map(item => ({
+        type: item.type,
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity
+      }));
+
+      const code = await createPendingCheckout(selectedCustomer, selectedStaff, itemsForSale);
+      setCheckoutCode(code);
+      setShowCodeModal(true);
+      setBasket([]);
+    } catch (e) {
+      console.error(e);
+      alert("Kod oluşturulurken bir hata oluştu.");
+    }
+    setIsProcessing(false);
+  };
+
   return (
-    <div className="flex flex-col xl:flex-row gap-10 animate-in fade-in duration-700 pb-20">
+    <div className="flex flex-col gap-8 animate-in fade-in duration-700 pb-20">
+      {/* Terminal Header with Exit */}
+      <div className="flex justify-between items-center bg-slate-900 text-white p-8 rounded-[3rem] shadow-2xl">
+        <div className="flex items-center gap-6">
+          <div className="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center text-rose-500 shadow-inner">
+            <ShoppingBag size={32} />
+          </div>
+          <div>
+            <h2 className="text-3xl font-black italic tracking-tighter">Satış & Hizmet Terminali</h2>
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/40">Hızlı İşlem Girişi</p>
+          </div>
+        </div>
+        <button 
+          onClick={() => window.location.href = window.location.origin + window.location.pathname + '#/'}
+          className="px-8 py-4 bg-white/5 hover:bg-rose-500 rounded-2xl font-black text-xs uppercase tracking-widest transition-all border border-white/10 flex items-center gap-2 group"
+        >
+          <LogOut size={16} className="group-hover:-translate-x-1 transition-transform" /> TERMINALDEN ÇIK
+        </button>
+      </div>
+
+      <div className="flex flex-col xl:flex-row gap-10">
       {/* Sol Taraf: Hizmet/Paket Seçimi */}
       <div className="flex-1 space-y-8">
         {/* Personel ve Müşteri Seçimi */}
@@ -266,6 +335,9 @@ export const StaffTerminal: React.FC = () => {
                   <button onClick={() => setActiveTab('PACKAGES')} className={`px-8 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2 ${activeTab === 'PACKAGES' ? 'bg-white shadow-lg text-slate-900' : 'text-slate-400'}`}>
                       <Package size={14}/> Paketler
                   </button>
+                  <button onClick={() => setActiveTab('PRODUCTS')} className={`px-8 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2 ${activeTab === 'PRODUCTS' ? 'bg-white shadow-lg text-slate-900' : 'text-slate-400'}`}>
+                      <Box size={14}/> Ürünler
+                  </button>
               </div>
 
               {/* Category Filter (Only for Services) */}
@@ -284,16 +356,28 @@ export const StaffTerminal: React.FC = () => {
               )}
            </div>
 
-           {/* Search Input */}
-           <div className="relative group">
-                 <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-slate-900 transition-colors" size={20} />
-                 <input 
-                    type="text" 
-                    placeholder={activeTab === 'SERVICES' ? "Hizmet ara..." : "Paket ara..."}
-                    value={searchTerm}
-                    onChange={e => setSearchTerm(e.target.value)}
-                    className="w-full pl-14 pr-6 py-4 bg-slate-50 border-none rounded-2xl font-black outline-none focus:ring-2 focus:ring-slate-200"
-                 />
+           {/* Search & Barcode Input */}
+           <div className="flex flex-col md:flex-row gap-4">
+              <div className="relative group flex-1">
+                    <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-slate-900 transition-colors" size={20} />
+                    <input 
+                       type="text" 
+                       placeholder={activeTab === 'SERVICES' ? "Hizmet ara..." : activeTab === 'PACKAGES' ? "Paket ara..." : "Ürün ara..."}
+                       value={searchTerm}
+                       onChange={e => setSearchTerm(e.target.value)}
+                       className="w-full pl-14 pr-6 py-4 bg-slate-50 border-none rounded-2xl font-black outline-none focus:ring-2 focus:ring-slate-200"
+                    />
+              </div>
+              <form onSubmit={handleBarcodeSubmit} className="relative group w-full md:w-64">
+                    <QrCode className="absolute left-6 top-1/2 -translate-y-1/2 text-indigo-400 group-hover:text-indigo-600 transition-colors" size={20} />
+                    <input 
+                       type="text" 
+                       placeholder="Barkod Okut/Yaz..."
+                       value={barcodeInput}
+                       onChange={e => setBarcodeInput(e.target.value)}
+                       className="w-full pl-14 pr-6 py-4 bg-indigo-50 border-none rounded-2xl font-black outline-none focus:ring-2 focus:ring-indigo-200 text-indigo-900"
+                    />
+              </form>
            </div>
 
            {/* Grid List */}
@@ -361,7 +445,7 @@ export const StaffTerminal: React.FC = () => {
                             <span className="w-8 text-center font-black text-sm">{item.quantity}</span>
                             <button onClick={() => updateQuantity(item.id, item.type, 1)} className="p-2 hover:bg-slate-200 text-slate-500 transition-colors"><Plus size={14}/></button>
                          </div>
-                         <button onClick={() => removeFromBasket(item.id, item.type)} className="p-2 text-slate-300 hover:text-rose-500 transition-colors"><Trash2 size={18}/></button>
+                         <button onClick={() => removeFromBasket(item.id, item.type)} className="p-2 text-rose-400 hover:text-rose-600 transition-colors"><Trash2 size={18}/></button>
                       </div>
                    </div>
                  ))
@@ -396,19 +480,65 @@ export const StaffTerminal: React.FC = () => {
                      <p className="text-sm font-black text-slate-400 uppercase tracking-widest">TOPLAM TUTAR</p>
                      <p className="text-5xl font-black text-slate-900 tracking-tighter">{totalPrice.toLocaleString()} <span className="text-lg">TL</span></p>
                   </div>
-                  <button 
-                    onClick={handleCompleteSale}
-                    disabled={isProcessing || basket.length === 0}
-                    className="w-full py-8 bg-slate-900 text-white rounded-[2.5rem] font-black text-2xl shadow-3xl flex items-center justify-center gap-4 transition-all hover:bg-black active:scale-95 disabled:opacity-50 disabled:active:scale-100"
-                  >
-                     {isProcessing ? <Loader2 className="animate-spin" size={32} /> : <CheckCircle2 size={32} />}
-                     {isProcessing ? 'İŞLENİYOR...' : 'SATIŞI TAMAMLA'}
-                  </button>
+                  <div className="flex flex-col gap-4">
+                     <button 
+                        onClick={handleGenerateCode}
+                        disabled={isProcessing || basket.length === 0}
+                        className="w-full py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-xl shadow-xl flex items-center justify-center gap-4 transition-all hover:bg-indigo-700 active:scale-95 disabled:opacity-50"
+                     >
+                        {isProcessing ? <Loader2 className="animate-spin" size={24} /> : <QrCode size={24} />}
+                        KOD OLUŞTUR (YÖNETİCİ ONAYI)
+                     </button>
+                     <button 
+                        onClick={handleCompleteSale}
+                        disabled={isProcessing || basket.length === 0}
+                        className="w-full py-8 bg-slate-900 text-white rounded-[2.5rem] font-black text-2xl shadow-3xl flex items-center justify-center gap-4 transition-all hover:bg-black active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+                     >
+                        {isProcessing ? <Loader2 className="animate-spin" size={32} /> : <CheckCircle2 size={32} />}
+                        {isProcessing ? 'İŞLENİYOR...' : 'SATIŞI TAMAMLA'}
+                     </button>
+                  </div>
                </div>
             </div>
          </div>
       </div>
+
+      {/* Code Modal */}
+      {showCodeModal && (
+         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-6">
+            <div className="bg-white text-slate-900 w-full max-w-md rounded-[4rem] p-12 shadow-3xl animate-in zoom-in-95 text-center space-y-8">
+               <div className="flex justify-center">
+                  <div className="p-6 bg-indigo-50 text-indigo-600 rounded-full">
+                     <QrCode size={64} />
+                  </div>
+               </div>
+               <div className="space-y-2">
+                  <h3 className="text-3xl font-black tracking-tighter italic">Ödeme Kodu</h3>
+                  <p className="text-slate-400 font-bold text-sm">Bu kodu yöneticiye ileterek ödemeyi tamamlayın.</p>
+               </div>
+               <div className="bg-slate-50 p-8 rounded-3xl border-2 border-dashed border-indigo-200">
+                  <span className="text-6xl font-black tracking-[0.5em] text-indigo-600 ml-[0.5em]">{checkoutCode}</span>
+               </div>
+               <button 
+                  onClick={() => {
+                     navigator.clipboard.writeText(checkoutCode || '');
+                     alert('Kod kopyalandı!');
+                  }}
+                  className="w-full py-4 bg-slate-100 text-slate-600 rounded-2xl font-black flex items-center justify-center gap-2 hover:bg-slate-200 transition-all"
+               >
+                  <Copy size={20} /> KODU KOPYALA
+               </button>
+               <button 
+                  onClick={() => setShowCodeModal(false)}
+                  className="w-full py-6 bg-slate-900 text-white rounded-[2rem] font-black text-xl shadow-xl hover:bg-black transition-all"
+               >
+                  KAPAT
+               </button>
+            </div>
+         </div>
+      )}
     </div>
+  </div>
   );
 };
 

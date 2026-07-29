@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 export const AIAdvice: React.FC = () => {
-  const { services, products, customers, transactions, importData, exportData, resetToDefaults, isOnline } = useSalon();
+  const { services, products, customers, transactions, importData, exportData, isOnline } = useSalon();
   const [intel, setIntel] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   
@@ -139,7 +139,7 @@ export const AIAdvice: React.FC = () => {
                   </div>
                ) : generatedImg ? (
                   <>
-                     <img src={generatedImg} className="w-full h-full object-contain" />
+                     <img src={generatedImg} className="w-full h-full object-contain" referrerPolicy="no-referrer" />
                      <a href={generatedImg} download="lysf-ai-art.png" className="absolute bottom-6 right-6 p-4 bg-white text-black rounded-full opacity-0 group-hover:opacity-100 transition-all hover:scale-110 shadow-xl">
                         <Download size={24}/>
                      </a>
@@ -196,18 +196,6 @@ export const AIAdvice: React.FC = () => {
               {importStatus.message && <p className={`text-[10px] font-black uppercase mt-4 ${importStatus.type === 'success' ? 'text-emerald-500' : 'text-rose-500'}`}>{importStatus.message}</p>}
            </div>
 
-           <div className="bg-rose-50 p-10 rounded-[3.5rem] border border-rose-100 flex flex-col justify-center items-center text-center flex-1 shadow-sm">
-              <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center text-rose-500 mb-6 shadow-sm">
-                <AlertTriangle size={32} className="animate-pulse" />
-              </div>
-              <p className="text-rose-900 text-lg font-black uppercase tracking-widest mb-2">Fabrika Ayarları</p>
-              <button 
-               onClick={resetToDefaults}
-               className="w-full py-4 bg-rose-500 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] hover:bg-rose-600 transition-all shadow-lg active:scale-95"
-              >
-                Sistemi Sıfırla
-              </button>
-           </div>
         </div>
       </div>
 

@@ -1,19 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useSalon } from '../store/SalonContext';
-import { UserRole, Customer, DietDay, ChatMessage, DietMeal } from '../types';
+import { useNavigate } from 'react-router-dom';
+import { useSalon, safeStringify } from '../store/SalonContext';
+import { UserRole, Customer, DietDay, ChatMessage, DietMeal, WellnessMood, WellnessEntry } from '../types';
+import * as aiService from '../geminiService';
+import { uploadMedia } from '../services/storageService';
 import { 
   Apple, Search, MessageCircle, Edit, Save, 
   Send, Image as ImageIcon, Phone, Eye, EyeOff, 
   UserCheck, ShieldCheck, ChevronRight, Lock, Unlock, FileText, Activity, Scale,
   Video, Mic, MicOff, VideoOff, PhoneOff, Clock, Calendar, X, Settings, TrendingUp,
   Trash2, Copy, RefreshCw, Droplets, Plus, Minus, User, Flame, Utensils, Zap, Camera,
-  FilePlus, ClipboardList
+  FilePlus, ClipboardList, Moon, Sun, HeartPulse, Brain, Smile, Loader2
 } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend, BarChart, Bar } from 'recharts';
 
-interface DietitianCockpitProps {
-  setTab: (tab: string) => void;
-}
 
 const TEMPLATES = {
   BLANK: {
@@ -60,12 +60,23 @@ const TEMPLATES = {
   }
 };
 
-export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) => {
-  const { customers, currentRole, updateDietPlan, sendDietMessage, updateCustomer, initiateCall, endCall, activeCall } = useSalon();
+export const DietitianCockpit: React.FC = () => {
+  const navigate = useNavigate();
+  const { customers, currentRole, updateDietPlan, sendDietMessage, updateCustomer, initiateCall, endCall, activeCall, addWellnessEntry, showToast } = useSalon();
   
   // State
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'PLAN' | 'CHAT' | 'ANALYSIS' | 'GALLERY'>('PLAN');
+  const [activeTab, setActiveTab] = useState<'PLAN' | 'CHAT' | 'WELLNESS' | 'GALLERY'>('PLAN');
+  
+  // Wellness Form State
+  const [wellnessForm, setWellnessForm] = useState<Omit<WellnessEntry, 'id' | 'date'>>({
+      sleepHours: 7,
+      stressLevel: 5,
+      activityMinutes: 30,
+      waterIntake: 2,
+      mood: WellnessMood.NEUTRAL,
+      notes: ''
+  });
   const [searchTerm, setSearchTerm] = useState('');
   
   // Chat States
@@ -79,6 +90,18 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
   // Diet Plan Editor State
   const [dietPlan, setDietPlan] = useState<DietDay[]>([]);
   const [showTemplateMenu, setShowTemplateMenu] = useState(false);
+
+  // AI States
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<{
+      summary: string;
+      insights: string[];
+      status: string;
+      recommendation: string;
+  } | null>(null);
+  const [chatSuggestions, setChatSuggestions] = useState<string[]>([]);
+  const [isUploadingGallery, setIsUploadingGallery] = useState(false);
+  const [isUploadingChat, setIsUploadingChat] = useState(false);
 
   const selectedCustomer = customers.find(c => c.id === selectedCustomerId);
   
@@ -103,7 +126,7 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
 
   const loadTemplate = (type: 'BLANK' | 'DETOX' | 'BALANCED') => {
     // Deep copy to prevent reference issues
-    setDietPlan(JSON.parse(JSON.stringify(TEMPLATES[type].days)));
+    setDietPlan(JSON.parse(safeStringify(TEMPLATES[type].days)));
     setShowTemplateMenu(false);
   };
 
@@ -126,7 +149,7 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
       // Deep copy meals to avoid reference issues
       newPlan[currentIndex] = {
           ...newPlan[currentIndex],
-          meals: JSON.parse(JSON.stringify(prevDay.meals)),
+          meals: JSON.parse(safeStringify(prevDay.meals)),
           waterTarget: prevDay.waterTarget,
           notes: prevDay.notes
       };
@@ -175,38 +198,48 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
     setChatInput('');
   };
 
-  const handleChatImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChatImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0] && selectedCustomerId) {
       const file = e.target.files[0];
-      const reader = new FileReader();
-      reader.onloadend = () => {
+      setIsUploadingChat(true);
+      try {
+        const url = await uploadMedia(file, `customers/${selectedCustomerId}/dietChat`);
+        const isVideo = /\.(mp4|webm|ogg|mov)(?:\?|$)/i.test(url) || url.includes('video');
         sendDietMessage(selectedCustomerId, {
           sender: isManager ? 'MANAGER' : 'DIETITIAN',
-          content: reader.result as string,
-          type: 'IMAGE'
+          content: url,
+          type: isVideo ? 'VIDEO' as any : 'IMAGE'
         });
-      };
-      reader.readAsDataURL(file);
-      e.target.value = ''; 
+      } catch (error) {
+        console.error("Error uploading media:", error);
+        alert("Medya yüklenirken bir hata oluştu.");
+      } finally {
+        setIsUploadingChat(false);
+        e.target.value = ''; 
+      }
     }
   };
 
-  const handleGalleryUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
       if (e.target.files && e.target.files[0] && selectedCustomer) {
           const file = e.target.files[0];
-          const reader = new FileReader();
-          reader.onloadend = () => {
-              const base64 = reader.result as string;
-              const updatedGallery = [...(selectedCustomer.gallery || []), base64];
+          setIsUploadingGallery(true);
+          try {
+              const url = await uploadMedia(file, `customers/${selectedCustomer.id}/gallery`);
+              const updatedGallery = [...(selectedCustomer.gallery || []), url];
               updateCustomer({ ...selectedCustomer, gallery: updatedGallery });
-          };
-          reader.readAsDataURL(file);
-          e.target.value = ''; // Reset input
+          } catch (error) {
+              console.error("Error uploading media:", error);
+              alert("Medya yüklenirken bir hata oluştu.");
+          } finally {
+              setIsUploadingGallery(false);
+              e.target.value = ''; // Reset input
+          }
       }
   };
 
   const handleDeleteGalleryImage = (index: number) => {
-      if (selectedCustomer && confirm("Bu fotoğrafı silmek istediğinize emin misiniz?")) {
+      if (selectedCustomer && window.confirm("Bu fotoğrafı silmek istediğinize emin misiniz?")) {
           const updatedGallery = selectedCustomer.gallery.filter((_, i) => i !== index);
           updateCustomer({ ...selectedCustomer, gallery: updatedGallery });
       }
@@ -250,6 +283,74 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
       });
       setScheduleTime('');
       setShowCallMenu(false);
+  };
+
+  const handleWellnessSubmit = () => {
+      if (!selectedCustomerId) return;
+      
+      addWellnessEntry(selectedCustomerId, {
+          ...wellnessForm,
+          date: new Date().toISOString()
+      });
+      
+      showToast("Wellness verisi eklendi!", "SUCCESS");
+      setWellnessForm({
+          sleepHours: 7,
+          stressLevel: 5,
+          activityMinutes: 30,
+          waterIntake: 2,
+          mood: WellnessMood.NEUTRAL,
+          notes: ''
+      });
+  };
+
+  const handleAIAnalysis = async () => {
+      if (!selectedCustomer) return;
+      setAiLoading(true);
+      try {
+          const result = await aiService.analyzeDietProgress(selectedCustomer);
+          setAiAnalysis(result);
+          showToast("AI Analizi Tamamlandı", "SUCCESS");
+      } catch (error) {
+          console.error("AI Analysis Error:", error);
+          showToast("AI Analizi Başarısız", "ERROR");
+      } finally {
+          setAiLoading(false);
+      }
+  };
+
+  const handleAIDietSuggestion = async () => {
+      if (!selectedCustomer) return;
+      const goal = prompt("Diyet hedefi nedir? (Örn: Kilo verme, Kas kazanımı, Detoks)", "Kilo verme");
+      if (!goal) return;
+
+      setAiLoading(true);
+      try {
+          const result = await aiService.getDietPlanSuggestion(selectedCustomer, goal);
+          if (result && result.days) {
+              setDietPlan(result.days);
+              showToast("AI Diyet Önerisi Yüklendi", "SUCCESS");
+          }
+      } catch (error) {
+          console.error("AI Suggestion Error:", error);
+          showToast("AI Önerisi Alınamadı", "ERROR");
+      } finally {
+          setAiLoading(false);
+      }
+  };
+
+  const handleGetChatSuggestions = async () => {
+      if (!selectedCustomer) return;
+      setAiLoading(true);
+      try {
+          const lastMessages = selectedCustomer.dietChatHistory?.slice(-5) || [];
+          const result = await aiService.getChatReplySuggestion(selectedCustomer, lastMessages);
+          setChatSuggestions(result.suggestions || []);
+      } catch (error) {
+          console.error("Chat Suggestion Error:", error);
+      } finally {
+          setAiLoading(false);
+      }
   };
 
   const filteredCustomers = customers.filter(c => 
@@ -303,7 +404,7 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
                  <Apple className="text-emerald-500" /> Danışanlar
                </h3>
                <button 
-                  onClick={() => setTab('system-management')} 
+                  onClick={() => navigate('/system-management')} 
                   className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-500 hover:text-indigo-600 hover:border-indigo-200 transition-all shadow-sm flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"
                >
                   <Settings size={14} /> Rehber
@@ -370,10 +471,10 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
                     <FileText size={14}/> Program
                   </button>
                   <button 
-                    onClick={() => setActiveTab('ANALYSIS')} 
-                    className={`px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 ${activeTab === 'ANALYSIS' ? 'bg-amber-500 text-white shadow-md' : 'text-slate-400 hover:bg-slate-50'}`}
+                    onClick={() => setActiveTab('WELLNESS')} 
+                    className={`px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 ${activeTab === 'WELLNESS' ? 'bg-amber-500 text-white shadow-md' : 'text-slate-400 hover:bg-slate-50'}`}
                   >
-                    <Scale size={14}/> Analiz
+                    <Activity size={14}/> Wellness & Analiz
                   </button>
                   <button 
                     onClick={() => setActiveTab('GALLERY')} 
@@ -389,7 +490,7 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
                   </button>
                   <div className="w-px h-6 bg-slate-200 mx-2"></div>
                   <button 
-                    onClick={() => setTab('customers')} 
+                    onClick={() => navigate('/customers')} 
                     className="px-4 py-2 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-all"
                     title="Detaylı CRM Profili"
                   >
@@ -407,6 +508,14 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
                            <Apple className="text-emerald-500"/> Haftalık Beslenme Programı
                        </h3>
                        <div className="flex gap-2 relative">
+                           <button 
+                               onClick={handleAIDietSuggestion} 
+                               disabled={aiLoading}
+                               className="px-6 py-4 bg-emerald-50 text-emerald-600 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-emerald-100 transition-all flex items-center gap-2 border border-emerald-100 disabled:opacity-50"
+                           >
+                               <Zap size={16} className={aiLoading ? "animate-pulse" : ""} /> {aiLoading ? "AI Hazırlıyor..." : "AI Önerisi"}
+                           </button>
+
                            <button onClick={() => setShowTemplateMenu(!showTemplateMenu)} className="px-6 py-4 bg-indigo-50 text-indigo-600 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-indigo-100 transition-all flex items-center gap-2 border border-indigo-100">
                               <ClipboardList size={16} /> Şablon Yükle
                            </button>
@@ -420,7 +529,7 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
                                </div>
                            )}
 
-                           <button onClick={() => loadTemplate('BLANK')} className="px-6 py-4 bg-slate-100 text-slate-500 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-rose-50 hover:text-rose-500 transition-all flex items-center gap-2">
+                           <button onClick={() => loadTemplate('BLANK')} className="px-6 py-4 bg-rose-50 text-rose-500 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-rose-100 hover:text-rose-600 transition-all flex items-center gap-2">
                               <Trash2 size={16} /> Temizle
                            </button>
                            <button onClick={handleSavePlan} className="px-8 py-4 bg-emerald-500 text-white rounded-2xl font-black shadow-xl hover:bg-emerald-600 transition-all flex items-center gap-2 active:scale-95">
@@ -550,25 +659,153 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
               </div>
             )}
 
-            {/* TAB CONTENT: ANALYSIS */}
-            {activeTab === 'ANALYSIS' && (
+            {/* TAB CONTENT: WELLNESS */}
+            {activeTab === 'WELLNESS' && (
               <div className="flex-1 overflow-y-auto p-12 bg-slate-50">
                  <div className="flex justify-between items-center mb-8">
                     <h3 className="text-3xl font-black italic text-slate-800 flex items-center gap-3">
-                        <TrendingUp className="text-emerald-500"/> Vücut Analiz Geçmişi
+                        <Activity className="text-emerald-500"/> Wellness & Vücut Analizi
                     </h3>
-                    <button 
-                        onClick={() => setTab('customers')} 
-                        className="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold uppercase text-xs tracking-widest shadow-xl flex items-center gap-2"
-                    >
-                        <Plus size={16}/> Yeni Ölçüm Ekle
-                    </button>
+                    <div className="flex gap-3">
+                        <button 
+                            onClick={handleAIAnalysis}
+                            disabled={aiLoading}
+                            className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold uppercase text-xs tracking-widest shadow-xl flex items-center gap-2 hover:bg-indigo-700 transition-all disabled:opacity-50"
+                        >
+                            <Brain size={16} className={aiLoading ? "animate-pulse" : ""} /> {aiLoading ? "AI Analiz Ediyor..." : "AI Analizi"}
+                        </button>
+                        <button 
+                            onClick={() => navigate('/customers')} 
+                            className="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold uppercase text-xs tracking-widest shadow-xl flex items-center gap-2"
+                        >
+                            <Plus size={16}/> Yeni Ölçüm Ekle
+                        </button>
+                    </div>
                  </div>
+
+                 {/* AI ANALYSIS RESULT */}
+                 {aiAnalysis && (
+                     <div className="mb-10 p-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-[2.5rem] text-white shadow-2xl animate-in slide-in-from-top-4 duration-500 relative overflow-hidden">
+                         <div className="absolute top-0 right-0 p-8 opacity-10">
+                             <Brain size={120} />
+                         </div>
+                         <div className="relative z-10">
+                             <div className="flex justify-between items-start mb-6">
+                                 <div>
+                                     <h4 className="text-2xl font-black italic mb-2">AI Gelişim Raporu</h4>
+                                     <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                                         aiAnalysis.status === 'POSITIVE' ? 'bg-emerald-400 text-emerald-900' : 
+                                         aiAnalysis.status === 'CRITICAL' ? 'bg-rose-400 text-rose-900' : 'bg-amber-400 text-amber-900'
+                                     }`}>
+                                         Durum: {aiAnalysis.status}
+                                     </div>
+                                 </div>
+                                 <button onClick={() => setAiAnalysis(null)} className="p-2 hover:bg-white/20 rounded-full transition-all">
+                                     <X size={20} />
+                                 </button>
+                             </div>
+                             
+                             <p className="text-lg font-medium mb-6 leading-relaxed opacity-90">{aiAnalysis.summary}</p>
+                             
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                 <div className="space-y-4">
+                                     <h5 className="text-xs font-black uppercase tracking-widest text-indigo-200">Önemli Bulgular</h5>
+                                     <ul className="space-y-2">
+                                         {aiAnalysis.insights.map((insight, idx) => (
+                                             <li key={idx} className="flex items-start gap-3 text-sm font-bold">
+                                                 <ChevronRight size={16} className="mt-0.5 text-indigo-300" />
+                                                 {insight}
+                                             </li>
+                                         ))}
+                                     </ul>
+                                 </div>
+                                 <div className="bg-white/10 backdrop-blur-md p-6 rounded-3xl border border-white/10">
+                                     <h5 className="text-xs font-black uppercase tracking-widest text-indigo-200 mb-3">Diyetisyen Tavsiyesi</h5>
+                                     <p className="text-sm font-bold italic leading-relaxed">{aiAnalysis.recommendation}</p>
+                                 </div>
+                             </div>
+                         </div>
+                     </div>
+                 )}
+
+                 {/* WELLNESS INPUT FORM */}
+                 <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm mb-10">
+                     <h4 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2"><Plus size={16}/> Günlük Wellness Verisi Ekle</h4>
+                     <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-6">
+                         <div className="space-y-2">
+                             <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1"><Moon size={12}/> Uyku (Saat)</label>
+                             <input type="number" value={wellnessForm.sleepHours} onChange={e => setWellnessForm({...wellnessForm, sleepHours: Number(e.target.value)})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-700 outline-none focus:border-indigo-500"/>
+                         </div>
+                         <div className="space-y-2">
+                             <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1"><Brain size={12}/> Stres (1-10)</label>
+                             <input type="number" min="1" max="10" value={wellnessForm.stressLevel} onChange={e => setWellnessForm({...wellnessForm, stressLevel: Number(e.target.value)})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-700 outline-none focus:border-rose-500"/>
+                         </div>
+                         <div className="space-y-2">
+                             <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1"><Activity size={12}/> Aktivite (Dk)</label>
+                             <input type="number" value={wellnessForm.activityMinutes} onChange={e => setWellnessForm({...wellnessForm, activityMinutes: Number(e.target.value)})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-700 outline-none focus:border-emerald-500"/>
+                         </div>
+                         <div className="space-y-2">
+                             <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1"><Droplets size={12}/> Su (Lt)</label>
+                             <input type="number" step="0.5" value={wellnessForm.waterIntake} onChange={e => setWellnessForm({...wellnessForm, waterIntake: Number(e.target.value)})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-700 outline-none focus:border-blue-500"/>
+                         </div>
+                         <div className="space-y-2">
+                             <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1"><Smile size={12}/> Ruh Hali</label>
+                             <select value={wellnessForm.mood} onChange={e => setWellnessForm({...wellnessForm, mood: e.target.value as WellnessMood})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-700 outline-none focus:border-amber-500">
+                                 {Object.values(WellnessMood).map(m => <option key={m} value={m}>{m}</option>)}
+                             </select>
+                         </div>
+                     </div>
+                     <button onClick={handleWellnessSubmit} className="w-full py-4 bg-slate-900 text-white rounded-xl font-black uppercase text-xs tracking-widest hover:bg-emerald-500 transition-colors shadow-lg">Veriyi Kaydet</button>
+                 </div>
+
+                 {/* WELLNESS CHARTS */}
+                 {selectedCustomer.wellnessLog && selectedCustomer.wellnessLog.length > 0 && (
+                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+                         {/* Sleep & Stress Chart */}
+                         <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100 h-[350px]">
+                             <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2"><Moon size={14}/> Uyku & Stres Analizi</h4>
+                             <ResponsiveContainer width="100%" height="85%">
+                                 <AreaChart data={[...selectedCustomer.wellnessLog].sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())}>
+                                     <defs>
+                                         <linearGradient id="colorSleep" x1="0" y1="0" x2="0" y2="1">
+                                             <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3}/>
+                                             <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                                         </linearGradient>
+                                         <linearGradient id="colorStress" x1="0" y1="0" x2="0" y2="1">
+                                             <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3}/>
+                                             <stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/>
+                                         </linearGradient>
+                                     </defs>
+                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                     <XAxis dataKey="date" tickFormatter={(t) => new Date(t).toLocaleDateString('tr-TR', {day:'numeric', month:'short'})} axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#94a3b8'}} />
+                                     <Tooltip contentStyle={{borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', fontWeight: 'bold'}} />
+                                     <Area type="monotone" dataKey="sleepHours" name="Uyku (Saat)" stroke="#6366f1" fillOpacity={1} fill="url(#colorSleep)" strokeWidth={3} />
+                                     <Area type="monotone" dataKey="stressLevel" name="Stres (1-10)" stroke="#f43f5e" fillOpacity={1} fill="url(#colorStress)" strokeWidth={3} />
+                                     <Legend />
+                                 </AreaChart>
+                             </ResponsiveContainer>
+                         </div>
+
+                         {/* Activity Chart */}
+                         <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100 h-[350px]">
+                             <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2"><Activity size={14}/> Aktivite Düzeyi (Dk)</h4>
+                             <ResponsiveContainer width="100%" height="85%">
+                                 <BarChart data={[...selectedCustomer.wellnessLog].sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())}>
+                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                     <XAxis dataKey="date" tickFormatter={(t) => new Date(t).toLocaleDateString('tr-TR', {day:'numeric', month:'short'})} axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#94a3b8'}} />
+                                     <Tooltip cursor={{fill: '#f8fafc'}} contentStyle={{borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', fontWeight: 'bold'}} />
+                                     <Bar dataKey="activityMinutes" name="Aktivite (Dk)" fill="#10b981" radius={[10, 10, 0, 0]} barSize={20} />
+                                     <Legend />
+                                 </BarChart>
+                             </ResponsiveContainer>
+                         </div>
+                     </div>
+                 )}
                  
                  {(!selectedCustomer.bodyAnalysis || selectedCustomer.bodyAnalysis.length === 0) ? (
                     <div className="text-center py-20 bg-white rounded-[3rem] border border-slate-100">
-                        <Activity size={48} className="mx-auto text-slate-300 mb-4"/>
-                        <p className="text-slate-400 font-bold italic">Kayıtlı analiz verisi bulunamadı.</p>
+                        <Scale size={48} className="mx-auto text-slate-300 mb-4"/>
+                        <p className="text-slate-400 font-bold italic">Kayıtlı vücut analiz verisi bulunamadı.</p>
                     </div>
                  ) : (
                     <div className="space-y-8">
@@ -648,31 +885,38 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
                     <h3 className="text-3xl font-black italic text-slate-800 flex items-center gap-3">
                         <ImageIcon className="text-emerald-500"/> Gelişim Galerisi
                     </h3>
-                    <label className="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold uppercase text-xs tracking-widest shadow-xl flex items-center gap-2 cursor-pointer hover:bg-black transition-all">
-                        <Camera size={16}/> Fotoğraf Ekle
-                        <input type="file" accept="image/*" className="hidden" onChange={handleGalleryUpload} />
+                    <label className={`px-6 py-3 bg-slate-900 text-white rounded-xl font-bold uppercase text-xs tracking-widest shadow-xl flex items-center gap-2 transition-all ${isUploadingGallery ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-black'}`}>
+                        {isUploadingGallery ? <RefreshCw size={16} className="animate-spin"/> : <Camera size={16}/>} 
+                        {isUploadingGallery ? 'Yükleniyor...' : 'Medya Ekle'}
+                        <input type="file" accept="image/*,video/*" className="hidden" onChange={handleGalleryUpload} disabled={isUploadingGallery} />
                     </label>
                  </div>
 
                  {(!selectedCustomer.gallery || selectedCustomer.gallery.length === 0) ? (
                     <div className="text-center py-20 bg-white rounded-[3rem] border border-slate-100">
                         <ImageIcon size={48} className="mx-auto text-slate-300 mb-4"/>
-                        <p className="text-slate-400 font-bold italic">Henüz fotoğraf yüklenmedi.</p>
+                        <p className="text-slate-400 font-bold italic">Henüz medya yüklenmedi.</p>
                     </div>
                  ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                        {selectedCustomer.gallery.map((img, idx) => (
+                        {selectedCustomer.gallery.map((mediaUrl, idx) => {
+                            const isVideo = /\.(mp4|webm|ogg|mov)(?:\?|$)/i.test(mediaUrl) || mediaUrl.includes('video');
+                            return (
                             <div key={idx} className="aspect-square rounded-[2rem] overflow-hidden relative group border border-slate-200 bg-white shadow-md">
-                                <img src={img} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                {isVideo ? (
+                                    <video src={mediaUrl} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" muted loop playsInline onMouseOver={e => (e.target as HTMLVideoElement).play()} onMouseOut={e => (e.target as HTMLVideoElement).pause()} />
+                                ) : (
+                                    <img src={mediaUrl} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                )}
                                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4 backdrop-blur-sm">
-                                    <button onClick={() => window.open(img, '_blank')} className="p-3 bg-white/20 text-white rounded-full hover:bg-emerald-500 transition-all" title="Büyüt"><Eye size={20}/></button>
-                                    <button onClick={() => handleDeleteGalleryImage(idx)} className="p-3 bg-white/20 text-white rounded-full hover:bg-rose-500 transition-all" title="Sil"><Trash2 size={20}/></button>
+                                    <button onClick={() => window.open(mediaUrl, '_blank')} className="p-3 bg-white/20 text-white rounded-full hover:bg-emerald-500 transition-all" title="Büyüt"><Eye size={20}/></button>
+                                    <button onClick={(e) => { e.stopPropagation(); handleDeleteGalleryImage(idx); }} className="p-3 bg-white/20 text-white rounded-full hover:bg-rose-500 transition-all" title="Sil"><Trash2 size={20}/></button>
                                 </div>
                                 <div className="absolute bottom-4 left-4 bg-black/60 px-3 py-1 rounded-lg text-[9px] font-black text-white uppercase tracking-widest backdrop-blur-md">
                                     #{idx + 1}
                                 </div>
                             </div>
-                        ))}
+                        )})}
                     </div>
                  )}
               </div>
@@ -696,33 +940,61 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
                           const displayName = msg.sender === 'MANAGER' ? 'Yönetici' : (msg.sender === 'DIETITIAN' ? 'Diyetisyen' : selectedCustomer.fullName);
                           
                           return (
-                             <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-                                <div className={`max-w-[70%] p-4 rounded-2xl shadow-sm relative ${isMe ? 'bg-[#d9fdd3] rounded-tr-none' : 'bg-white rounded-tl-none'}`}>
-                                   {isManager && <p className="text-[9px] font-black text-slate-400 mb-1 uppercase tracking-widest">{displayName}</p>}
-                                   
-                                   {msg.type === 'IMAGE' ? (
-                                      <img src={msg.content} className="rounded-lg max-w-full h-auto cursor-pointer hover:scale-105 transition-transform" onClick={() => window.open(msg.content, '_blank')} />
-                                   ) : msg.type === 'CALL_REQUEST' ? (
-                                      <div className="flex items-center gap-3 bg-slate-100 p-3 rounded-xl border border-slate-200">
-                                         <Phone size={20} className="text-emerald-500 animate-pulse"/> 
-                                         <span className="font-bold text-sm italic">{msg.content}</span>
-                                      </div>
-                                   ) : (
-                                      <p className="text-sm font-medium text-slate-800 leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                                   )}
-                                   <span className="text-[9px] text-slate-400 block text-right mt-1 font-bold">
-                                      {new Date(msg.timestamp).toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'})}
-                                   </span>
-                                </div>
-                             </div>
+                            <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-2 duration-300`}>
+                               <div className={`max-w-[70%] p-4 rounded-2xl shadow-sm relative ${isMe ? 'bg-emerald-500 text-white rounded-tr-none' : 'bg-white text-slate-800 rounded-tl-none'}`}>
+                                  <p className={`text-[9px] font-black uppercase tracking-widest mb-1 opacity-50 ${isMe ? 'text-emerald-100' : 'text-slate-400'}`}>{displayName}</p>
+                                  
+                                  {msg.type === 'IMAGE' ? (
+                                    <img src={msg.content} className="rounded-lg max-w-full h-auto cursor-pointer hover:opacity-90 transition-opacity" onClick={() => window.open(msg.content, '_blank')} />
+                                  ) : msg.type === 'VIDEO' ? (
+                                    <video src={msg.content} className="rounded-lg max-w-full h-auto" controls playsInline />
+                                  ) : msg.type === 'CALL_REQUEST' ? (
+                                    <div className="flex items-center gap-3 bg-slate-100/20 p-3 rounded-xl border border-white/10">
+                                       <Phone size={20} className="text-white animate-pulse"/> 
+                                       <span className="font-bold text-sm italic">{msg.content}</span>
+                                    </div>
+                                  ) : (
+                                    <p className="text-sm font-bold leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                                  )}
+                                  
+                                  <p className={`text-[8px] mt-2 text-right opacity-50 ${isMe ? 'text-emerald-100' : 'text-slate-400'}`}>
+                                    {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  </p>
+                               </div>
+                            </div>
                           );
                        })
                     )}
                  </div>
 
+                 {/* AI CHAT SUGGESTIONS */}
+                 <div className="px-6 py-2 bg-white/80 backdrop-blur-md border-t border-slate-200 relative z-10">
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2">
+                        <button 
+                            onClick={handleGetChatSuggestions}
+                            disabled={aiLoading}
+                            className="flex-shrink-0 p-2 bg-indigo-100 text-indigo-600 rounded-full hover:bg-indigo-200 transition-all disabled:opacity-50"
+                            title="AI Önerileri Al"
+                        >
+                            <Brain size={16} className={aiLoading ? "animate-pulse" : ""} />
+                        </button>
+                        {chatSuggestions.map((suggestion, idx) => (
+                            <button 
+                                key={idx}
+                                onClick={() => {
+                                    setChatInput(suggestion);
+                                    setChatSuggestions([]);
+                                }}
+                                className="flex-shrink-0 px-4 py-2 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-600 hover:border-emerald-500 hover:text-emerald-600 transition-all shadow-sm whitespace-nowrap"
+                            >
+                                {suggestion}
+                            </button>
+                        ))}
+                    </div>
+                 </div>
+
                  {/* Input Area */}
-                 <div className="p-4 bg-white border-t border-slate-200 relative z-30 flex items-center gap-4 pr-32 shadow-[0_-5px_20px_rgba(0,0,0,0.05)]"> 
-                    {/* Added pr-32 to avoid overlap with floating AI button */}
+                 <div className="p-4 bg-white border-t border-slate-200 relative z-30 flex items-center gap-4 shadow-[0_-5px_20px_rgba(0,0,0,0.05)]"> 
                     <div className="relative">
                         <button onClick={() => setShowCallMenu(!showCallMenu)} className={`p-3 rounded-full transition-all shadow-sm shrink-0 ${showCallMenu ? 'bg-slate-900 text-white' : 'bg-white text-slate-500 hover:bg-emerald-500 hover:text-white'}`} title="İletişim Seçenekleri">
                            {showCallMenu ? <X size={20} /> : <Phone size={20}/>}
@@ -757,9 +1029,9 @@ export const DietitianCockpit: React.FC<DietitianCockpitProps> = ({ setTab }) =>
                         )}
                     </div>
 
-                    <label className="p-3 bg-white text-slate-500 rounded-full hover:bg-emerald-500 hover:text-white transition-all shadow-sm cursor-pointer shrink-0" title="Resim Gönder">
-                       <ImageIcon size={20}/>
-                       <input type="file" accept="image/*" className="hidden" onChange={handleChatImageUpload} />
+                    <label className={`p-3 bg-white text-slate-500 rounded-full transition-all shadow-sm shrink-0 ${isUploadingChat ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-500 hover:text-white cursor-pointer'}`} title="Medya Gönder">
+                       {isUploadingChat ? <Loader2 size={20} className="animate-spin"/> : <ImageIcon size={20}/>}
+                       <input type="file" accept="image/*,video/*" className="hidden" onChange={handleChatImageUpload} disabled={isUploadingChat} />
                     </label>
                     <input 
                       value={chatInput}

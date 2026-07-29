@@ -1,110 +1,248 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSalon } from '../store/SalonContext';
-import { ShieldCheck, Lock, ArrowRight, Download, Share, PlusSquare, Monitor, Smartphone, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { UserRole } from '../types';
+import { 
+  Lock, 
+  ArrowRight, 
+  Mail, 
+  X, 
+  ChevronRight, 
+  User, 
+  Phone,
+  Sparkles,
+  ShieldCheck
+} from 'lucide-react';
 
-export const LoginView: React.FC = () => {
-  const { login, adminKey, receptionistKey, staffKey } = useSalon();
+interface LoginViewProps {
+  onBack?: () => void;
+  onAdminAccess?: () => void;
+}
+
+export const LoginView: React.FC<LoginViewProps> = ({ onBack, onAdminAccess }) => {
+  const { firebaseLogin, firebaseRegister, firebaseResetPassword, showToast } = useSalon();
   const [pass, setPass] = useState('');
-  const [error, setError] = useState(false);
-  const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [adminTapCount, setAdminTapCount] = useState(0);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleAdminTap = () => {
+    setAdminTapCount(prev => prev + 1);
+    if (adminTapCount + 1 >= 7) {
+      onAdminAccess?.();
+      setAdminTapCount(0);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (login(pass)) {
-      setError(false);
-    } else {
-      setError(true);
-      setPass('');
+    setIsLoading(true);
+    try {
+      if (isResetting) {
+        if (!email) {
+          showToast('Lütfen e-posta adresinizi girin.', 'ERROR');
+          return;
+        }
+        await firebaseResetPassword(email);
+        setIsResetting(false);
+      } else if (isRegistering) {
+        if (pass.length < 6) {
+          showToast('Şifre en az 6 karakter olmalıdır.', 'ERROR');
+          return;
+        }
+        const success = await firebaseRegister(email, pass, { fullName: name, phone: phone });
+        if (success) setIsRegistering(false);
+      } else {
+        await firebaseLogin(email, pass);
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#0f172a] flex items-center justify-center p-6 font-['Plus_Jakarta_Sans'] relative overflow-hidden">
-      {/* Arka Plan Efektleri */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-         <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] bg-rose-500/20 rounded-full blur-[120px]"></div>
-         <div className="absolute top-[40%] -right-[10%] w-[40%] h-[40%] bg-indigo-500/10 rounded-full blur-[100px]"></div>
+    <div className="min-h-screen bg-[#050505] flex items-center justify-center p-6 font-['Montserrat'] relative overflow-hidden">
+      {/* Luxury Background */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-[#c5a059]/10 blur-[150px] rounded-full" />
+        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] bg-indigo-500/5 blur-[150px] rounded-full" />
+        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-5" />
       </div>
 
-      <div className="max-w-md w-full relative z-10">
-        <div className="text-center mb-12 animate-in fade-in slide-in-from-bottom-10 duration-1000">
-          <div className="w-24 h-24 bg-rose-500 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 shadow-2xl rotate-3 border-4 border-white/10">
-            <ShieldCheck size={48} className="text-white" />
+      {onBack && (
+        <button
+          onClick={onBack}
+          className="absolute top-6 left-6 z-20 flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium text-sm backdrop-blur-md"
+        >
+          <X size={18} /> Kapat
+        </button>
+      )}
+
+      <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-2 gap-0 bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] overflow-hidden shadow-2xl relative z-10">
+        
+        {/* Left Side: Branding & Welcome */}
+        <div className="hidden lg:flex flex-col justify-between p-16 bg-gradient-to-br from-white/[0.05] to-transparent border-r border-white/10">
+          <div onClick={handleAdminTap} className="cursor-default select-none">
+            <div className="w-16 h-16 bg-[#c5a059] rounded-2xl flex items-center justify-center mb-8 shadow-2xl shadow-[#c5a059]/20">
+              <Sparkles size={32} className="text-black" />
+            </div>
+            <h1 className="text-5xl font-['Cormorant_Garamond'] font-light italic text-white leading-tight mb-4">
+              L'YSF <br /> <span className="not-italic font-bold tracking-[0.2em] text-2xl uppercase text-[#c5a059]">VIP Life Center</span>
+            </h1>
+            <p className="text-white/40 text-sm font-light leading-relaxed max-w-xs">
+              Kişiselleştirilmiş lüks deneyiminize hoş geldiniz. Size özel ayrıcalıklar dünyasına adım atın.
+            </p>
           </div>
-          <h1 className="text-4xl font-black text-white tracking-tighter mb-2">L'YSF LIFE CENTER</h1>
-          <p className="text-slate-400 text-sm font-bold uppercase tracking-[0.3em]">Master Access Portal</p>
+
+          <div className="space-y-6">
+            <div className="flex items-center gap-4 text-white/20">
+              <div className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center">
+                <ShieldCheck size={18} />
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-[0.3em]">Güvenli Erişim Protokolü</span>
+            </div>
+          </div>
         </div>
 
-        <div className="bg-white/5 backdrop-blur-2xl border border-white/10 p-10 rounded-[3rem] shadow-3xl">
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="space-y-3">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                <Lock size={12} /> Master Access Key
-              </label>
-              <input 
-                type="password"
-                value={pass}
-                onChange={(e) => setPass(e.target.value)}
-                placeholder="Şifre Giriniz"
-                className={`w-full bg-white/5 border-2 ${error ? 'border-rose-500' : 'border-white/10'} rounded-2xl py-5 px-6 text-white text-xl font-black outline-none focus:border-rose-500 transition-all text-center placeholder:text-slate-600`}
-              />
+        {/* Right Side: Login Form */}
+        <div className="p-10 lg:p-20 flex flex-col justify-center bg-white/[0.01]">
+          <div className="mb-8 lg:hidden text-center">
+            <h2 className="text-4xl font-['Cormorant_Garamond'] font-light italic text-white mb-2">L'YSF VIP</h2>
+            <div className="h-px w-16 bg-gradient-to-r from-transparent via-[#c5a059] to-transparent mx-auto" />
+          </div>
+
+          <div className="mb-10 text-center lg:text-left">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={isRegistering ? "reg" : isResetting ? "reset" : "login"}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.3 }}
+              >
+                <h2 className="text-4xl font-['Cormorant_Garamond'] font-medium text-white mb-3">
+                  {isRegistering ? 'Ayrıcalıklar Dünyasına Adım Atın' : (isResetting ? 'Şifre Sıfırlama' : 'VIP Girişi')}
+                </h2>
+                <p className="text-white/40 text-sm font-light">
+                  {isRegistering 
+                    ? 'L\'YSF Life Center\'ın sunduğu eşsiz deneyimlere erişmek için kayıt olun.' 
+                    : (isResetting ? 'Sisteme kayıtlı e-posta adresinizi girin.' : 'Kendinize vakit ayırmanın en lüks hali.')}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="space-y-4">
+              <AnimatePresence mode="popLayout">
+                {isRegistering && !isResetting && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0, y: -20 }}
+                    animate={{ opacity: 1, height: 'auto', y: 0 }}
+                    exit={{ opacity: 0, height: 0, y: -20 }}
+                    className="space-y-4 overflow-hidden"
+                  >
+                    <div className="relative group">
+                      <div className="absolute left-6 top-1/2 -translate-y-1/2 text-[#c5a059] transition-transform group-focus-within:scale-110">
+                        <User size={18} strokeWidth={1.5} />
+                      </div>
+                      <input 
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Ad Soyad"
+                        className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white text-sm font-medium outline-none focus:border-[#c5a059]/50 focus:bg-white/[0.05] transition-all placeholder:text-white/10"
+                        required={isRegistering}
+                      />
+                    </div>
+                    <div className="relative group">
+                      <div className="absolute left-6 top-1/2 -translate-y-1/2 text-[#c5a059] transition-transform group-focus-within:scale-110">
+                        <Phone size={18} strokeWidth={1.5} />
+                      </div>
+                      <input 
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="Telefon Numarası"
+                        className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white text-sm font-medium outline-none focus:border-[#c5a059]/50 focus:bg-white/[0.05] transition-all placeholder:text-white/10"
+                        required={isRegistering}
+                      />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="relative group">
+                <div className="absolute left-6 top-1/2 -translate-y-1/2 text-[#c5a059] transition-transform group-focus-within:scale-110">
+                  <Mail size={18} strokeWidth={1.5} />
+                </div>
+                <input 
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="E-posta Adresi"
+                  className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white text-sm font-medium outline-none focus:border-[#c5a059]/50 focus:bg-white/[0.05] transition-all placeholder:text-white/10"
+                  required
+                />
+              </div>
+
+              {!isResetting && (
+                <div className="relative group z-10">
+                  <div className="absolute left-6 top-1/2 -translate-y-1/2 text-[#c5a059] transition-transform group-focus-within:scale-110">
+                    <Lock size={18} strokeWidth={1.5} />
+                  </div>
+                  <input 
+                    type="password"
+                    value={pass}
+                    onChange={(e) => setPass(e.target.value)}
+                    placeholder="Şifre"
+                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white text-sm font-medium outline-none focus:border-[#c5a059]/50 focus:bg-white/[0.05] transition-all placeholder:text-white/10"
+                    required={!isResetting}
+                  />
+                </div>
+              )}
             </div>
 
-            <button type="submit" className="w-full bg-rose-500 text-white font-black py-5 rounded-2xl shadow-xl transition-all flex items-center justify-center gap-3 active:scale-95 hover:bg-rose-600">
-              Sisteme Giriş <ArrowRight size={20} />
+            <button 
+              type="submit" 
+              disabled={isLoading}
+              className="w-full bg-[#c5a059] text-black font-black text-xs uppercase tracking-[0.3em] py-6 rounded-2xl shadow-2xl shadow-[#c5a059]/20 transition-all flex items-center justify-center gap-4 active:scale-[0.98] hover:bg-[#d4b16a] hover:shadow-[#c5a059]/40 disabled:opacity-50"
+            >
+              {isLoading ? (
+                <div className="w-5 h-5 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+              ) : (
+                <>
+                  {isResetting ? 'Sıfırlama Gönder' : (isRegistering ? 'Hesap Oluştur' : 'Giriş Yap')}
+                  <ArrowRight size={18} strokeWidth={2.5} />
+                </>
+              )}
             </button>
+
+            <div className="flex flex-col items-center gap-6 pt-6">
+              <button 
+                type="button"
+                onClick={() => { setIsRegistering(!isRegistering); setIsResetting(false); }}
+                className="text-white/40 text-[9px] font-bold uppercase tracking-[0.3em] hover:text-[#c5a059] transition-colors relative group"
+              >
+                {isRegistering ? 'Zaten üyeyim, giriş yap' : 'Henüz üye değil misiniz? Kayıt olun'}
+                <div className="absolute -bottom-1 left-0 w-0 h-px bg-[#c5a059]/40 group-hover:w-full transition-all duration-300" />
+              </button>
+            </div>
           </form>
         </div>
-
-        {/* Uygulama Yükleme Yardım Butonu */}
-        <button 
-          onClick={() => setShowInstallHelp(true)}
-          className="w-full mt-8 py-5 rounded-[2rem] bg-emerald-500 text-white shadow-2xl hover:bg-emerald-400 transition-all flex items-center justify-center gap-3 group animate-pulse"
-        >
-          <div className="bg-white/20 p-2 rounded-xl group-hover:rotate-12 transition-transform"><Download size={20} /></div>
-          <span className="text-sm font-black uppercase tracking-widest">UYGULAMAYI CİHAZA YÜKLE</span>
-        </button>
       </div>
 
-      {/* Yükleme Rehberi Modalı */}
-      {showInstallHelp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-6 animate-in fade-in">
-           <div className="bg-slate-900 border border-white/10 w-full max-w-2xl rounded-[3rem] p-10 relative overflow-hidden">
-              <button onClick={() => setShowInstallHelp(false)} className="absolute top-6 right-6 p-4 bg-white/10 rounded-full text-white hover:bg-rose-500 transition-all"><X size={24}/></button>
-              
-              <h3 className="text-3xl font-black text-white italic tracking-tighter mb-8 text-center">Kurulum Rehberi</h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                 {/* iPad / iPhone */}
-                 <div className="bg-white/5 p-8 rounded-[2rem] border border-white/5 text-center group hover:bg-white/10 transition-all">
-                    <div className="w-16 h-16 bg-white text-black rounded-2xl flex items-center justify-center mx-auto mb-6"><Smartphone size={32}/></div>
-                    <h4 className="text-white font-black text-xl mb-4">iPad / iPhone</h4>
-                    <ol className="text-slate-400 text-sm font-medium space-y-4 text-left list-decimal list-inside">
-                       <li>Tarayıcının üst veya alt kısmındaki <Share className="inline mx-1 text-rose-500" size={16}/> <strong>Paylaş</strong> butonuna basın.</li>
-                       <li>Açılan menüden aşağı inip <PlusSquare className="inline mx-1 text-white" size={16}/> <strong>Ana Ekrana Ekle</strong> seçeneğine dokunun.</li>
-                       <li>Sağ üstteki <strong>Ekle</strong> butonuna basın.</li>
-                    </ol>
-                 </div>
-
-                 {/* PC / Android */}
-                 <div className="bg-white/5 p-8 rounded-[2rem] border border-white/5 text-center group hover:bg-white/10 transition-all">
-                    <div className="w-16 h-16 bg-slate-800 text-white rounded-2xl flex items-center justify-center mx-auto mb-6"><Monitor size={32}/></div>
-                    <h4 className="text-white font-black text-xl mb-4">PC / Android</h4>
-                    <ol className="text-slate-400 text-sm font-medium space-y-4 text-left list-decimal list-inside">
-                       <li>Tarayıcının sağ üst köşesindeki <strong>Üç Nokta</strong> veya adres çubuğundaki <Download className="inline mx-1 text-emerald-500" size={16}/> <strong>Yükle</strong> ikonuna basın.</li>
-                       <li><strong>"L'YSF Life Center Yükle"</strong> seçeneğini onaylayın.</li>
-                       <li>Masaüstünüze uygulama ikonu gelecektir.</li>
-                    </ol>
-                 </div>
-              </div>
-              
-              <div className="mt-8 text-center">
-                 <p className="text-rose-500 text-xs font-black uppercase tracking-widest animate-pulse">Kurulum yapıldığında adres çubuğu gizlenir ve tam ekran çalışır.</p>
-              </div>
-           </div>
-        </div>
-      )}
+      {/* Footer Info */}
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-center w-full px-6">
+        <p className="text-white/10 text-[8px] font-bold uppercase tracking-[0.5em]">
+          L'YSF VIP Life Center © 2026 • Tablet Mode v2.1
+        </p>
+      </div>
     </div>
   );
 };

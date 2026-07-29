@@ -4,69 +4,370 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>L'YSF LIFE CENTER</title>
+    <title>L'YSF VIP Life Center</title>
     
     <!-- PWA & Desktop App Meta Tags -->
     <link rel="manifest" href="/manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="L'YSF LIFE CENTER">
+    <meta name="apple-mobile-web-app-title" content="L'YSF VIP">
     <meta name="theme-color" content="#fcfdfe">
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3662/3662817.png">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/616/616490.png">
     
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Montserrat:wght@100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&display=swap" rel="stylesheet">
     <style>
+        :root {
+          --luxury-gold: #c5a059;
+          --luxury-gold-light: #e5c079;
+          --luxury-black: #050505;
+          --luxury-cream: #f5f2ed;
+          --luxury-glass: rgba(255, 255, 255, 0.03);
+          --luxury-border: rgba(255, 255, 255, 0.08);
+        }
+
         body { 
-          font-family: 'Plus Jakarta Sans', sans-serif;
-          letter-spacing: -0.02em;
+          font-family: 'Montserrat', sans-serif;
+          letter-spacing: -0.01em;
           -webkit-font-smoothing: antialiased;
-          overflow: hidden; /* Desktop app feel */
-          overscroll-behavior-y: none; /* Prevent pull-to-refresh on mobile */
+          overflow-x: hidden;
+          overscroll-behavior-y: none;
+          background: var(--luxury-black);
+          color: var(--luxury-cream);
         }
-        .shadow-3xl {
-          box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.45);
-        }
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 20px; }
-        ::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
-        
-        .bg-glass {
-          background: rgba(255, 255, 255, 0.8);
-          backdrop-filter: blur(20px);
-        }
-        @keyframes float {
-          0% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
-          100% { transform: translateY(0px); }
-        }
-        .float-animate { animation: float 4s ease-in-out infinite; }
-        
-        /* Desktop optimization */
         #root {
-            height: 100vh;
+            height: auto;
             width: 100vw;
         }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+          width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+          background: #000;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: var(--luxury-gold);
+          border-radius: 0px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: var(--luxury-gold-light);
+        }
+
+        /* Luxury Typography */
+        .font-cormorant { font-family: 'Cormorant Garamond', serif; }
+        .font-playfair { font-family: 'Playfair Display', serif; }
+        .font-bodoni { font-family: 'Bodoni Moda', serif; }
+        
+        .tracking-luxury { letter-spacing: 0.3em; }
+        .tracking-ultra { letter-spacing: 0.6em; }
+
+        /* Glassmorphism */
+        .glass {
+          background: var(--luxury-glass);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border: 1px solid var(--luxury-border);
+        }
+        
+        .glass-dark {
+          background: rgba(0, 0, 0, 0.6);
+          backdrop-filter: blur(40px);
+          -webkit-backdrop-filter: blur(40px);
+          border: 1px solid var(--luxury-border);
+        }
+
+        /* Animations */
+        @keyframes shimmer {
+          0% { background-position: -200% 0; }
+          100% { background-position: 200% 0; }
+        }
+        .animate-shimmer {
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+          background-size: 200% 100%;
+          animation: shimmer 3s infinite;
+        }
+
+        .gold-gradient {
+          background: linear-gradient(135deg, #c5a059 0%, #e5c079 50%, #c5a059 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+
+        /* Smooth Scroll */
+        html {
+          scroll-behavior: smooth;
+        }
+
+        /* L'YSF CLINICAL LIGHT MODE OVERRIDES */
+        /* Applied when root html has .clinical class */
+        .clinical {
+          --luxury-gold: #b58d3d !important;
+          --luxury-gold-light: #c5a059 !important;
+          --luxury-black: #f8fafc !important;
+          --luxury-cream: #0f172a !important;
+          --luxury-glass: rgba(255, 255, 255, 0.95) !important;
+          --luxury-border: rgba(15, 23, 42, 0.08) !important;
+        }
+
+        .clinical body {
+          background-color: #f8fafc !important;
+          background: #f8fafc !important;
+          color: #0f172a !important;
+        }
+
+        /* Root-level scrollbars in clinical mode */
+        .clinical ::-webkit-scrollbar-track {
+          background: #f1f5f9 !important;
+        }
+        .clinical ::-webkit-scrollbar-thumb {
+          background: #b58d3d !important;
+        }
+
+        /* Glassmorphism containers in Clinical Mode */
+        .clinical .glass,
+        .clinical .glass-dark,
+        .clinical .glass-card,
+        .clinical .glassmorphism,
+        .clinical .glass-blur {
+          background: #ffffff !important;
+          backdrop-filter: blur(25px) !important;
+          -webkit-backdrop-filter: blur(25px) !important;
+          border-color: rgba(15, 23, 42, 0.08) !important;
+          box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05) !important;
+          color: #0f172a !important;
+        }
+
+        /* Dark container background overrides in Clinical Mode */
+        .clinical .bg-[#050505],
+        .clinical .bg-[#000000],
+        .clinical .bg-[#030303],
+        .clinical .bg-[#040404],
+        .clinical .bg-slate-950,
+        .clinical .bg-zinc-950,
+        .clinical .bg-neutral-950 {
+          background-color: #f8fafc !important;
+          color: #0f172a !important;
+        }
+
+        .clinical .bg-[#080808],
+        .clinical .bg-[#090909],
+        .clinical .bg-[#0a0a0a],
+        .clinical .bg-[#0d0d0d],
+        .clinical .bg-[#111111],
+        .clinical .bg-[#121212],
+        .clinical .bg-[#141414],
+        .clinical .bg-[#181818],
+        .clinical .bg-slate-900,
+        .clinical .bg-zinc-900,
+        .clinical .bg-neutral-900 {
+          background-color: #ffffff !important;
+          border-color: rgba(15, 23, 42, 0.08) !important;
+          color: #0f172a !important;
+          box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04) !important;
+        }
+
+        .clinical .bg-slate-800,
+        .clinical .bg-zinc-800,
+        .clinical .bg-neutral-800 {
+          background-color: #f1f5f9 !important;
+          border-color: #cbd5e1 !important;
+          color: #0f172a !important;
+        }
+
+        /* Light slot / chip backgrounds in Clinical mode */
+        .clinical .bg-white\/5,
+        .clinical .bg-white\/10,
+        .clinical .bg-white\/15,
+        .clinical .bg-white\/20,
+        .clinical .bg-white\/\[0\.02\],
+        .clinical .bg-white\/\[0\.03\],
+        .clinical .bg-white\/\[0\.04\],
+        .clinical .bg-white\/\[0\.05\] {
+          background-color: #f1f5f9 !important;
+          border-color: rgba(15, 23, 42, 0.08) !important;
+          color: #1e293b !important;
+        }
+
+        /* Modal backdrop overlays in Clinical mode */
+        .clinical .bg-black\/50,
+        .clinical .bg-black\/60,
+        .clinical .bg-black\/70,
+        .clinical .bg-black\/80,
+        .clinical .bg-black\/90 {
+          background-color: rgba(15, 23, 42, 0.65) !important;
+          backdrop-filter: blur(12px) !important;
+        }
+
+        /* Border overrides for Clinical mode */
+        .clinical .border-white\/5,
+        .clinical .border-white\/10,
+        .clinical .border-white\/15,
+        .clinical .border-white\/20,
+        .clinical .border-white\/30,
+        .clinical .border-slate-800,
+        .clinical .border-zinc-800,
+        .clinical .border-neutral-800 {
+          border-color: rgba(15, 23, 42, 0.08) !important;
+        }
+
+        /* Primary text color in Clinical Mode for light backgrounds */
+        .clinical {
+          color: #0f172a;
+        }
+
+        /* High contrast override: inside dark/colored elements or buttons, force white text */
+        .clinical .bg-slate-900,
+        .clinical .bg-slate-950,
+        .clinical .bg-slate-900 *,
+        .clinical .bg-slate-950 *,
+        .clinical .bg-black,
+        .clinical .bg-black *,
+        .clinical .bg-emerald-500,
+        .clinical .bg-emerald-500 *,
+        .clinical .bg-emerald-600,
+        .clinical .bg-emerald-600 *,
+        .clinical .bg-rose-500,
+        .clinical .bg-rose-500 *,
+        .clinical .bg-rose-600,
+        .clinical .bg-rose-600 *,
+        .clinical .bg-indigo-500,
+        .clinical .bg-indigo-500 *,
+        .clinical .bg-indigo-600,
+        .clinical .bg-indigo-600 *,
+        .clinical .bg-indigo-900,
+        .clinical .bg-indigo-900 *,
+        .clinical .bg-amber-500,
+        .clinical .bg-amber-500 *,
+        .clinical .bg-purple-600,
+        .clinical .bg-purple-600 *,
+        .clinical button.bg-slate-900,
+        .clinical button.bg-emerald-500,
+        .clinical button.bg-emerald-600,
+        .clinical button.bg-rose-500,
+        .clinical button.bg-indigo-500,
+        .clinical button.bg-indigo-600,
+        .clinical button.bg-amber-500,
+        .clinical [class*="bg-gradient-"] *,
+        .clinical [class*="bg-gradient-"] {
+          color: #ffffff !important;
+        }
+
+        /* Specific text helper classes in light containers */
+        .clinical .text-slate-900,
+        .clinical .text-slate-800,
+        .clinical .text-black {
+          color: #0f172a !important;
+        }
+
+        .clinical .text-slate-100,
+        .clinical .text-zinc-100,
+        .clinical .text-neutral-100 {
+          color: #0f172a !important;
+        }
+
+        .clinical .text-slate-200,
+        .clinical .text-zinc-200,
+        .clinical .text-slate-300,
+        .clinical .text-zinc-300,
+        .clinical .text-[#f5f2ed] {
+          color: #1e293b !important;
+        }
+
+        .clinical .text-white\/45,
+        .clinical .text-white\/60,
+        .clinical .text-white\/70,
+        .clinical .text-slate-400,
+        .clinical .text-zinc-400 {
+          color: #475569 !important;
+        }
+
+        .clinical .text-white\/30,
+        .clinical .text-white\/40,
+        .clinical .text-slate-500,
+        .clinical .text-zinc-500 {
+          color: #64748b !important;
+        }
+
+        /* Accent Gold text in Clinical Mode */
+        .clinical .text-\[\#c5a059\],
+        .clinical .text-amber-400,
+        .clinical .text-amber-500 {
+          color: #b58d3d !important;
+        }
+
+        /* Ensure solid action buttons stay high contrast */
+        .clinical .bg-\[\#c5a059\],
+        .clinical .bg-amber-500 {
+          background-color: #b58d3d !important;
+          color: #ffffff !important;
+        }
+        .clinical .bg-\[\#c5a059\] .text-black,
+        .clinical .bg-amber-500 .text-black,
+        .clinical .bg-amber-500 .text-slate-900 {
+          color: #ffffff !important;
+        }
+
+        .clinical .bg-emerald-500,
+        .clinical .bg-emerald-600 {
+          background-color: #059669 !important;
+          color: #ffffff !important;
+        }
+
+        .clinical .bg-rose-500,
+        .clinical .bg-rose-600 {
+          background-color: #e11d48 !important;
+          color: #ffffff !important;
+        }
+
+        /* High contrast form elements in Clinical Mode */
+        .clinical input,
+        .clinical select,
+        .clinical textarea {
+          background-color: #ffffff !important;
+          border: 1px solid #cbd5e1 !important;
+          color: #0f172a !important;
+        }
+        .clinical input::placeholder,
+        .clinical textarea::placeholder {
+          color: #94a3b8 !important;
+        }
+        .clinical label {
+          color: #334155 !important;
+          font-weight: 600 !important;
+        }
+
+        /* Glow effects hide or tone down for clinical cleanliness */
+        .clinical .blur-\[100px\],
+        .clinical .blur-\[120px\] {
+          opacity: 0.1 !important;
+        }
+
+        .clinical .recharts-default-tooltip {
+          background-color: #ffffff !important;
+          border-color: #e2e8f0 !important;
+          color: #0f172a !important;
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        .clinical .recharts-cartesian-grid line {
+          stroke: #e2e8f0 !important;
+        }
+
+        .clinical .recharts-text {
+          fill: #475569 !important;
+        }
+
+        .clinical table, 
+        .clinical tr, 
+        .clinical td, 
+        .clinical th {
+          border-color: #f1f5f9 !important;
+        }
     </style>
-<script type="importmap">
-{
-  "imports": {
-    "react/": "https://esm.sh/react@^19.2.4/",
-    "react": "https://esm.sh/react@^19.2.4",
-    "@google/genai": "https://esm.sh/@google/genai@^1.41.0",
-    "recharts": "https://esm.sh/recharts@^3.7.0",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
-    "lucide-react": "https://esm.sh/lucide-react@^0.564.0",
-    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.4",
-    "vite": "https://esm.sh/vite@^7.3.1",
-    "firebase/": "https://esm.sh/firebase@^12.9.0/",
-    "vite-plugin-pwa": "https://esm.sh/vite-plugin-pwa@^1.2.0"
-  }
-}
-</script>
 </head>
-<body class="bg-[#fcfdfe] text-slate-900">
+<body class="bg-[#050505] text-[#f5f2ed]">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
 </body>

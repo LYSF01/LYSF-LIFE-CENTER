@@ -1,0 +1,259 @@
+{
+  "entities": {
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer Profile Data",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "tcNo": { "type": "string" },
+        "tier": { "type": "string" }
+      }
+    },
+    "Staff": {
+      "title": "Staff",
+      "description": "Staff Data",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" }
+      }
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Appointments for services",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "staffId": { "type": "string" },
+        "status": { "type": "string" }
+      }
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Salon services",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" }
+      }
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Salon inventory products",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "stock": { "type": "number" },
+        "salePrice": { "type": "number" }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Sales records",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "grossRevenue": { "type": "number" },
+        "netProfit": { "type": "number" }
+      }
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Notifications",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "isRead": { "type": "boolean" }
+      }
+    },
+    "SystemEvolution": {
+      "title": "SystemEvolution",
+      "description": "System evolutions log",
+      "type": "object",
+      "properties": {
+        "version": { "type": "string" },
+        "title": { "type": "string" }
+      }
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Salon expenses",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "amount": { "type": "number" }
+      }
+    },
+    "Drink": {
+      "title": "Drink",
+      "description": "Drinks menu",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "icon": { "type": "string" }
+      }
+    },
+    "DrinkOrder": {
+      "title": "DrinkOrder",
+      "description": "Drink Orders",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "drinkName": { "type": "string" }
+      }
+    },
+    "LoyaltyRule": {
+      "title": "LoyaltyRule",
+      "description": "Loyalty program system",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" }
+      }
+    },
+    "ServicePackage": {
+      "title": "ServicePackage",
+      "description": "Service pack definitions",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" }
+      }
+    },
+    "Device": {
+      "title": "Device",
+      "description": "Machine devices",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "status": { "type": "string" }
+      }
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "System audits",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" }
+      }
+    },
+    "PendingCheckout": {
+      "title": "PendingCheckout",
+      "description": "Pending checkouts",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" }
+      }
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Premium self-care and wellness journal entry",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string" },
+        "mood": { "type": "string" },
+        "waterIntake": { "type": "number" },
+        "sleepQuality": { "type": "number" },
+        "skinSatisfaction": { "type": "number" },
+        "deepBreathingCount": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "clientEmail": { "type": "string" }
+      },
+      "required": ["title", "content", "category", "mood", "createdAt"]
+    },
+    "MediaLibraryItem": {
+      "title": "MediaLibraryItem",
+      "description": "AI-generated premium luxury media assets and branding metadata",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string" },
+        "prompt": { "type": "string" },
+        "aspectRatio": { "type": "string" },
+        "category": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["url", "prompt", "aspectRatio", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customers data"
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/Staff" },
+      "description": "Staff data"
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Appointments"
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Services"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Products inventory"
+    },
+    "/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Transactions"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Notifications"
+    },
+    "/evolutions/{evolutionId}": {
+      "schema": { "$ref": "#/entities/SystemEvolution" },
+      "description": "Evolutions"
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Expenses"
+    },
+    "/drinks/{drinkId}": {
+      "schema": { "$ref": "#/entities/Drink" },
+      "description": "Drinks"
+    },
+    "/drinkOrders/{drinkOrderId}": {
+      "schema": { "$ref": "#/entities/DrinkOrder" },
+      "description": "Drink Orders"
+    },
+    "/loyaltyRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/LoyaltyRule" },
+      "description": "Loyalty Rules"
+    },
+    "/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/ServicePackage" },
+      "description": "Packages"
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/Device" },
+      "description": "Devices"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Audit Logs"
+    },
+    "/pendingCheckouts/{checkoutId}": {
+      "schema": { "$ref": "#/entities/PendingCheckout" },
+      "description": "Pending Checkouts"
+    },
+    "/journal_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Premium self-care and wellness journal entries"
+    },
+    "/mediaLibrary/{itemId}": {
+      "schema": { "$ref": "#/entities/MediaLibraryItem" },
+      "description": "Premium luxury AI generated campaign visual items"
+    }
+  }
+}

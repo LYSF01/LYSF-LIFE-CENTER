@@ -365,28 +365,29 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       {/* Main Content */}
       <main className={`flex-1 overflow-y-auto relative no-scrollbar transition-colors duration-700 ${isDark ? 'bg-[#050505]' : 'bg-[#fcfdfe]'}`}>
-        <header className={`sticky top-0 z-10 backdrop-blur-3xl px-6 md:px-12 py-4 md:py-8 flex justify-between items-center transition-colors duration-700 ${isDark ? 'bg-[#050505]/60 border-b border-white/5' : 'bg-[#fcfdfe]/60'}`}>
-          <div className="flex items-center gap-4">
+        <header className={`sticky top-0 z-20 backdrop-blur-3xl px-3 sm:px-6 md:px-12 py-3 md:py-8 flex justify-between items-center transition-colors duration-700 ${isDark ? 'bg-[#050505]/80 border-b border-white/5' : 'bg-[#fcfdfe]/80 border-b border-slate-100'}`}>
+          <div className="flex items-center gap-2 sm:gap-4">
             <button 
               onClick={() => setIsMobileMenuOpen(true)}
               className={`lg:hidden p-2 rounded-xl transition-colors ${isDark ? 'bg-white/5 text-white hover:bg-white/10' : 'bg-slate-100 text-slate-900 hover:bg-slate-200'}`}
+              aria-label="Menü"
             >
-              <Menu size={24} />
+              <Menu size={22} />
             </button>
             {currentTab !== 'dashboard' && (
               <button 
                 onClick={() => navigate(-1)}
-                className={`p-2 rounded-xl transition-all flex items-center gap-2 ${isDark ? 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white' : 'bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-900'}`}
+                className={`p-2 rounded-xl transition-all flex items-center gap-1 sm:gap-2 ${isDark ? 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white' : 'bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-900'}`}
                 title="Geri Dön"
               >
-                <ArrowLeft size={20} />
+                <ArrowLeft size={18} />
               </button>
             )}
-            <h2 className={`text-xl md:text-2xl font-black tracking-tight capitalize ${isDark ? 'text-white' : 'text-slate-900'}`}>
+            <h2 className={`text-base sm:text-xl md:text-2xl font-black tracking-tight capitalize truncate max-w-[140px] sm:max-w-xs md:max-w-none ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {navItems.find(i => i.id === currentTab)?.label || (currentTab === 'customer-portal' ? 'Tablet Modu' : 'Elite Yönetim')}
             </h2>
           </div>
-          <div className="flex items-center gap-4 md:gap-6">
+          <div className="flex items-center gap-1.5 sm:gap-3 md:gap-6">
             {/* Cloud Status */}
             <div className={`hidden md:flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest border ${isCloudMode ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.1)]' : 'bg-amber-500/10 text-amber-500 border-amber-500/20'}`}>
               <div className={`w-1.5 h-1.5 rounded-full ${isCloudMode ? 'bg-emerald-500 animate-ping' : 'bg-amber-500'}`}></div>
@@ -403,12 +404,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
 
             {/* Language Switcher */}
-            <div className={`flex items-center gap-1 p-1 rounded-2xl border ${isDark ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-100'}`}>
+            <div className={`flex items-center gap-0.5 p-0.5 sm:p-1 rounded-xl sm:rounded-2xl border ${isDark ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-100'}`}>
               {(['TR', 'EN', 'AR'] as const).map(lang => (
                 <button
                   key={lang}
                   onClick={() => setLanguage(lang)}
-                  className={`px-3 py-2 rounded-xl text-[10px] font-black transition-all ${language === lang ? (isDark ? 'bg-amber-500 text-black' : 'bg-slate-900 text-white') : 'text-slate-400 hover:text-slate-900'}`}
+                  className={`px-2 sm:px-3 py-1 sm:py-2 rounded-lg sm:rounded-xl text-[9px] sm:text-[10px] font-black transition-all ${language === lang ? (isDark ? 'bg-amber-500 text-black' : 'bg-slate-900 text-white') : 'text-slate-400 hover:text-slate-900'}`}
                 >
                   {lang}
                 </button>
@@ -418,10 +419,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             {/* Atmosphere Toggle */}
             <button 
               onClick={toggleAtmosphere}
-              className={`p-4 rounded-2xl border transition-all flex items-center gap-2 ${isDark ? 'bg-white/5 border-white/10 text-amber-400 hover:bg-white/10' : 'bg-white border-slate-100 text-slate-400 hover:text-slate-900 hover:shadow-lg'}`}
+              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all flex items-center gap-2 ${isDark ? 'bg-white/5 border-white/10 text-amber-400 hover:bg-white/10' : 'bg-white border-slate-100 text-slate-400 hover:text-slate-900 hover:shadow-lg'}`}
               title="Atmosfer Değiştir"
             >
-              <Sparkles size={20} className={isDark ? 'animate-pulse' : ''} />
+              <Sparkles size={18} className={isDark ? 'animate-pulse' : ''} />
               <span className="text-[10px] font-black uppercase tracking-widest hidden sm:inline">
                 {isDark ? 'FERAH MOD' : 'LÜKS MOD'}
               </span>
@@ -449,10 +450,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <div className="relative">
               <button 
                 onClick={() => setShowNotifications(!showNotifications)} 
-                className="p-4 bg-white border border-slate-100 rounded-2xl text-slate-400 hover:text-slate-900 hover:shadow-lg transition-all relative"
+                className={`p-2.5 sm:p-4 border rounded-xl sm:rounded-2xl transition-all relative ${isDark ? 'bg-white/5 border-white/10 text-slate-400 hover:text-white' : 'bg-white border-slate-100 text-slate-400 hover:text-slate-900 hover:shadow-lg'}`}
               >
-                <Bell size={20} />
-                {unreadCount > 0 && <span className="absolute top-3 right-3 w-2 h-2 bg-rose-500 rounded-full animate-pulse"></span>}
+                <Bell size={18} />
+                {unreadCount > 0 && <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full animate-pulse"></span>}
               </button>
               
               <AnimatePresence>
@@ -461,13 +462,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    className="absolute top-full right-0 mt-4 w-80 bg-white rounded-[2rem] shadow-2xl border border-slate-100 p-6 z-50"
+                    className="absolute top-full right-0 mt-4 w-72 sm:w-80 bg-white rounded-[2rem] shadow-2xl border border-slate-100 p-5 sm:p-6 z-50 max-w-[calc(100vw-1.5rem)]"
                   >
                     <div className="flex justify-between items-center mb-4">
                         <h3 className="font-black text-slate-900">Bildirimler</h3>
                         <span className="text-xs font-bold text-slate-400">{unreadCount} Okunmamış</span>
                     </div>
-                    <div className="space-y-4 max-h-[400px] overflow-y-auto no-scrollbar">
+                    <div className="space-y-4 max-h-[350px] overflow-y-auto no-scrollbar">
                         {notifications.length === 0 ? (
                            <p className="text-center text-slate-400 text-xs py-4">Bildirim yok.</p>
                         ) : (
@@ -494,19 +495,19 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
             <button 
               onClick={toggleFullscreen}
-              className="p-4 bg-white border border-slate-100 rounded-2xl text-slate-400 hover:text-slate-900 hover:shadow-lg transition-all flex items-center gap-2"
+              className={`hidden sm:flex p-4 border rounded-2xl transition-all items-center gap-2 ${isDark ? 'bg-white/5 border-white/10 text-slate-400 hover:text-white' : 'bg-white border-slate-100 text-slate-400 hover:text-slate-900 hover:shadow-lg'}`}
               title={isFullscreen ? 'Tam Ekrandan Çık' : 'Tam Ekran Modu'}
             >
-              {isFullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
+              {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
               <span className="text-[10px] font-black uppercase tracking-widest hidden sm:inline">
                 {isFullscreen ? 'KÜÇÜLT' : 'TAM EKRAN'}
               </span>
             </button>
             <button 
               onClick={() => setTab('profile')}
-              className={`flex items-center gap-4 pl-6 border-l group transition-colors ${isDark ? 'border-white/10' : 'border-slate-100'}`}
+              className={`flex items-center gap-2 sm:gap-4 pl-2 sm:pl-6 border-l group transition-colors ${isDark ? 'border-white/10' : 'border-slate-100'}`}
             >
-              <div className="text-right">
+              <div className="text-right hidden sm:block">
                 <p className={`text-sm font-black group-hover:text-indigo-600 transition-colors ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {currentUser?.displayName || 'Elite OS'}
                 </p>
@@ -515,22 +516,83 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                    {isOnline ? <Wifi size={12}/> : <WifiOff size={12}/>}
                 </div>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-200 to-slate-300 border-2 border-white shadow-md overflow-hidden group-hover:ring-2 group-hover:ring-indigo-500 transition-all">
+              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-slate-200 to-slate-300 border-2 border-white shadow-md overflow-hidden group-hover:ring-2 group-hover:ring-indigo-500 transition-all">
                 {currentUser?.photoURL ? (
                   <img src={currentUser.photoURL} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-slate-500">
-                    <UserCircle size={24} />
+                    <UserCircle size={20} />
                   </div>
                 )}
               </div>
             </button>
           </div>
         </header>
-        <div className="px-6 md:px-12 pb-20">
+        <div className="px-3 sm:px-6 md:px-12 pb-24 md:pb-20">
           {children}
         </div>
       </main>
+
+      {/* Mobile Smartphone Bottom Navigation Bar */}
+      <nav className={`lg:hidden fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-2xl px-2 py-2 flex items-center justify-around shadow-2xl transition-colors ${
+        isDark ? 'bg-[#0a0a0c]/90 border-white/10 text-slate-400' : 'bg-white/90 border-slate-200 text-slate-500'
+      }`}>
+        <button
+          onClick={() => setTab('dashboard')}
+          className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all ${
+            currentTab === 'dashboard'
+              ? (isDark ? 'text-amber-400 font-bold' : 'text-slate-900 font-bold')
+              : 'hover:text-slate-300'
+          }`}
+        >
+          <LayoutDashboard size={20} />
+          <span className="text-[9px] font-black tracking-tight">Yönetim</span>
+        </button>
+
+        <button
+          onClick={() => setTab('appointments')}
+          className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all ${
+            currentTab === 'appointments'
+              ? (isDark ? 'text-amber-400 font-bold' : 'text-slate-900 font-bold')
+              : 'hover:text-slate-300'
+          }`}
+        >
+          <CalendarDays size={20} />
+          <span className="text-[9px] font-black tracking-tight">Takvim</span>
+        </button>
+
+        <button
+          onClick={() => setTab('customers')}
+          className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all ${
+            currentTab === 'customers'
+              ? (isDark ? 'text-amber-400 font-bold' : 'text-slate-900 font-bold')
+              : 'hover:text-slate-300'
+          }`}
+        >
+          <Users size={20} />
+          <span className="text-[9px] font-black tracking-tight">CRM</span>
+        </button>
+
+        <button
+          onClick={() => setTab('customer-portal')}
+          className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all ${
+            currentTab === 'customer-portal'
+              ? (isDark ? 'text-amber-400 font-bold' : 'text-slate-900 font-bold')
+              : 'hover:text-slate-300'
+          }`}
+        >
+          <Tablet size={20} className="text-amber-500" />
+          <span className="text-[9px] font-black tracking-tight text-amber-500">Tablet</span>
+        </button>
+
+        <button
+          onClick={() => setIsMobileMenuOpen(true)}
+          className="flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all text-slate-400 hover:text-white"
+        >
+          <Menu size={20} />
+          <span className="text-[9px] font-black tracking-tight">Menü</span>
+        </button>
+      </nav>
 
       {/* Yükleme Rehberi Modalı (İçeriden Erişim İçin) */}
       {showInstallHelp && (
@@ -576,7 +638,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         whileHover={{ scale: 1.1, rotate: 5 }}
         whileTap={{ scale: 0.9 }}
         onClick={() => setTab('ai-studio')}
-        className={`fixed bottom-8 right-8 z-[100] w-16 h-16 rounded-full flex items-center justify-center shadow-2xl transition-all duration-500 ${isDark ? 'bg-amber-500 text-black shadow-amber-500/20' : 'bg-slate-900 text-white shadow-slate-900/20'}`}
+        className={`fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-[100] w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center shadow-2xl transition-all duration-500 ${isDark ? 'bg-amber-500 text-black shadow-amber-500/20' : 'bg-slate-900 text-white shadow-slate-900/20'}`}
       >
         <div className="absolute inset-0 rounded-full bg-inherit animate-ping opacity-20"></div>
         <MessageCircle size={28} strokeWidth={2.5} />

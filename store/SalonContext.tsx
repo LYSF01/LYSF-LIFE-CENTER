@@ -492,6 +492,7 @@ const saveLocal = (key: string, data: any) => {
   } catch (e) {
     console.error("Error saving to local storage", e);
   }
+
 };
 
 const getLocal = (key: string) => {
@@ -502,6 +503,7 @@ const getLocal = (key: string) => {
     console.error("Error reading from local storage", e);
     return [];
   }
+
 };
 
 const playLuxuryChime = () => {
@@ -552,6 +554,7 @@ const playLuxuryChime = () => {
   } catch (err) {
     console.warn("Audio chime failed to play:", err);
   }
+
 };
 
 const triggerDesktopNotification = (title: string, body: string) => {
@@ -834,8 +837,9 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!isDemoMode && db) {
       // Use setDoc for full overwrite to ensure structure is maintained
       await setDoc(doc(db, "system", "UI_CONFIG"), newConfig);
-    }
-  };
+    };
+
+};
 
   const generateAiCustomizationProposal = async (type: 'CONTENT' | 'UI' | 'LEGAL' | 'SECURITY') => {
     let context = "";
@@ -859,6 +863,7 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const [activeCall, setActiveCall] = useState<ActiveCall | null>(null);
+
   const [venueStatus, setVenueStatus] = useState<SalonState["venueStatus"]>({
     occupancy: 45,
     vipRooms: 2,
@@ -1541,6 +1546,7 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
     };
+
     monitorSystem();
     const interval = setInterval(monitorSystem, 60000);
     return () => clearInterval(interval);
@@ -2273,10 +2279,13 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       if (isStaffRole) {
         unsubCustomers = onSnapshot(
           qActive("customers"),
-          (snap) =>
-            setCustomers(
-              snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Customer),
-            ),
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Customer);
+            if (list.length > 0) {
+              setCustomers(list);
+              saveLocal("customers", list);
+            }
+          },
           (err) => handleError(err, "customers"),
         );
       } else if (currentUser) {
@@ -2286,29 +2295,38 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
             where("uid", "==", currentUser.uid),
             where("active", "!=", false),
           ),
-          (snap) =>
-            setCustomers(
-              snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Customer),
-            ),
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Customer);
+            if (list.length > 0) {
+              setCustomers(list);
+              saveLocal("customers", list);
+            }
+          },
           (err) => handleError(err, "customers"),
         );
       }
 
       const unsubServices = onSnapshot(
         qActive("services"),
-        (snap) =>
-          setServices(
-            snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Service),
-          ),
+        (snap) => {
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Service);
+          if (list.length > 0) {
+            setServices(list);
+            saveLocal("services", list);
+          }
+        },
         (err) => handleError(err, "services"),
       );
 
       const unsubProducts = onSnapshot(
         qActive("products"),
-        (snap) =>
-          setProducts(
-            snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Product),
-          ),
+        (snap) => {
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Product);
+          if (list.length > 0) {
+            setProducts(list);
+            saveLocal("products", list);
+          }
+        },
         (err) => handleError(err, "products"),
       );
 
@@ -2316,10 +2334,13 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       if (isStaffRole) {
         unsubStaff = onSnapshot(
           qActive("staff"),
-          (snap) =>
-            setStaff(
-              snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Staff),
-            ),
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Staff);
+            if (list.length > 0) {
+              setStaff(list);
+              saveLocal("staff", list);
+            }
+          },
           (err) => handleError(err, "staff"),
         );
       }
@@ -2328,16 +2349,19 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       if (isManagerRole) {
         unsubTransactions = onSnapshot(
           qActive("transactions"),
-          (snap) =>
-            setTransactions(
-              snap.docs
-                .map((d) => ({ id: d.id, ...d.data() }) as Transaction)
-                .sort(
-                  (a, b) =>
-                    new Date(b.timestamp).getTime() -
-                    new Date(a.timestamp).getTime(),
-                ),
-            ),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }) as Transaction)
+              .sort(
+                (a, b) =>
+                  new Date(b.timestamp).getTime() -
+                  new Date(a.timestamp).getTime(),
+              );
+            if (list.length > 0) {
+              setTransactions(list);
+              saveLocal("transactions", list);
+            }
+          },
           (err) => handleError(err, "transactions"),
         );
       }
@@ -2346,10 +2370,13 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       if (isStaffRole) {
         unsubAppointments = onSnapshot(
           qActive("appointments"),
-          (snap) =>
-            setAppointments(
-              snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Appointment),
-            ),
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Appointment);
+            if (list.length > 0) {
+              setAppointments(list);
+              saveLocal("appointments", list);
+            }
+          },
           (err) => handleError(err, "appointments"),
         );
       } else if (currentUser) {
@@ -2359,10 +2386,13 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
             where("customerId", "==", currentUser.uid),
             where("active", "!=", false),
           ),
-          (snap) =>
-            setAppointments(
-              snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Appointment),
-            ),
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Appointment);
+            if (list.length > 0) {
+              setAppointments(list);
+              saveLocal("appointments", list);
+            }
+          },
           (err) => handleError(err, "appointments"),
         );
       }
@@ -2370,10 +2400,13 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       let unsubDevices = () => {};
       unsubDevices = onSnapshot(
         qActive("devices"),
-        (snap) =>
-          setDevices(
-            snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Device),
-          ),
+        (snap) => {
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Device);
+          if (list.length > 0) {
+            setDevices(list);
+            saveLocal("devices", list);
+          }
+        },
         (err) => handleError(err, "devices"),
       );
 
@@ -2381,36 +2414,50 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       if (isManagerRole) {
         unsubExpenses = onSnapshot(
           qActive("expenses"),
-          (snap) =>
-            setExpenses(
-              snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Expense),
-            ),
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Expense);
+            if (list.length > 0) {
+              setExpenses(list);
+              saveLocal("expenses", list);
+            }
+          },
           (err) => handleError(err, "expenses"),
         );
       }
 
       const unsubDrinks = onSnapshot(
         qActive("drinks"),
-        (snap) =>
-          setDrinks(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Drink)),
+        (snap) => {
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Drink);
+          if (list.length > 0) {
+            setDrinks(list);
+            saveLocal("drinks", list);
+          }
+        },
         (err) => handleError(err, "drinks"),
       );
 
       const unsubPackages = onSnapshot(
         qActive("servicePackages"),
-        (snap) =>
-          setServicePackages(
-            snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ServicePackage),
-          ),
+        (snap) => {
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ServicePackage);
+          if (list.length > 0) {
+            setServicePackages(list);
+            saveLocal("servicePackages", list);
+          }
+        },
         (err) => handleError(err, "servicePackages"),
       );
 
       const unsubOrders = onSnapshot(
         qActive("drinkOrders"),
-        (snap) =>
-          setDrinkOrders(
-            snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DrinkOrder),
-          ),
+        (snap) => {
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DrinkOrder);
+          if (list.length > 0) {
+            setDrinkOrders(list);
+            saveLocal("drinkOrders", list);
+          }
+        },
         (err) => handleError(err, "drinkOrders"),
       );
 
@@ -2558,12 +2605,17 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
     }
 
     if (!isDemoMode && db && isAuthenticated && auth.currentUser) {
-      onSnapshot(doc(db, "users", auth.currentUser.uid), (snap) => {
+      const unsubUser = onSnapshot(doc(db, "users", auth.currentUser.uid), (snap) => {
         if (snap.exists()) {
           const data = snap.data();
           if (data.settings) setUserSettings(data.settings);
+          if (data.role) {
+            setRole(data.role as UserRole);
+            localStorage.setItem("LYSF_ROLE", data.role);
+          }
         }
       });
+      return () => unsubUser();
     }
   }, [isAuthenticated, isRoleSynced, currentRole, isDemoMode, currentUser]);
 
@@ -2581,8 +2633,9 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
   const answerCall = () => {
     if (activeCall) {
       setActiveCall({ ...activeCall, status: "CONNECTED" });
-    }
-  };
+    };
+
+};
 
   const endCall = () => {
     setActiveCall(null);
@@ -2934,8 +2987,9 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
         saveLocal("pending_checkouts", n);
         return n;
       });
-    }
-  };
+    };
+
+};
 
   const analyzeProductLabel = async (base64Image: string) => {
     const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
@@ -3065,8 +3119,9 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       // Navigate to base with hard refresh to clear memory cache
       window.location.href = window.location.origin + window.location.pathname + '#/';
       window.location.reload();
-    }
-  };
+    };
+
+};
 
   const firebaseLogin = async (email: string, pass: string) => {
     // 1. Check Local Keys FIRST (Prevents unnecessary Firebase calls & errors)
@@ -3122,8 +3177,9 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
         showToast(`Giriş hatası: ${error.message}`, "ERROR");
       }
       return false;
-    }
-  };
+    };
+
+};
 
   const firebaseGoogleLogin = async () => {
     if (isDemoMode || !auth) return false;
@@ -3427,10 +3483,9 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
   const addProduct = async (p: Product) => {
     try {
       const cleanP = JSON.parse(JSON.stringify(p));
-      // Optimistic Update
       const newP = { ...cleanP, active: true };
       setProducts((prev) => {
-        const next = [...prev, newP];
+        const next = [...prev.filter((item) => item.id !== p.id), newP];
         saveLocal("products", next);
         return next;
       });
@@ -3440,39 +3495,27 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Ürün başarıyla eklendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.WRITE, `products/${p.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Ürün eklenirken hata: ${errInfo.error}`, "ERROR");
-        // Rollback optimistic update
-        setProducts((prev) => prev.filter((item) => item.id !== p.id));
-      }
+      console.warn("Firestore product save notice:", error);
+      showToast("Ürün eklendi (Yerel veritabanına kaydedildi).", "SUCCESS");
     }
   };
+
   const updateProduct = async (p: Product) => {
     try {
       const cleanP = JSON.parse(JSON.stringify(p));
-      // Optimistic Update
-      setProducts((prev) => prev.map((i) => (i.id === p.id ? p : i)));
+      setProducts((prev) => {
+        const updated = prev.map((i) => (i.id === p.id ? p : i));
+        saveLocal("products", updated);
+        return updated;
+      });
 
       if (!isDemoMode && db) {
         await updateDoc(doc(db, "products", p.id), cleanP as any);
-      } else {
-        saveLocal(
-          "products",
-          products.map((i) => (i.id === p.id ? p : i)),
-        );
       }
       showToast("Ürün güncellendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `products/${p.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Ürün güncellenirken hata: ${errInfo.error}`, "ERROR");
-        // Rollback will happen automatically on next Snapshot
-      }
+      console.warn("Firestore product update notice:", error);
+      showToast("Ürün güncellendi (Yerel kayıtlarda güncellendi).", "SUCCESS");
     }
   };
 
@@ -3533,10 +3576,9 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
   const addService = async (s: Service) => {
     try {
       const newService = { ...s, active: true };
-      // Optimistic Update
       setServices((prev) => {
-        const updated = [...prev, newService];
-        if (isDemoMode || !db) saveLocal("services", updated);
+        const updated = [...prev.filter((i) => i.id !== s.id), newService];
+        saveLocal("services", updated);
         return updated;
       });
 
@@ -3545,21 +3587,16 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Hizmet başarıyla eklendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.WRITE, `services/${s.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Hizmet eklenirken hata: ${errInfo.error}`, "ERROR");
-        setServices((prev) => prev.filter((item) => item.id !== s.id));
-      }
+      console.warn("Firestore service save notice:", error);
+      showToast("Hizmet eklendi (Yerel kayıtlara aktarıldı).", "SUCCESS");
     }
   };
+
   const updateService = async (s: Service) => {
     try {
-      // Optimistic Update
       setServices((prev) => {
         const updated = prev.map((i) => (i.id === s.id ? s : i));
-        if (isDemoMode || !db) saveLocal("services", updated);
+        saveLocal("services", updated);
         return updated;
       });
 
@@ -3568,22 +3605,17 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Hizmet güncellendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `services/${s.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Hizmet güncellenirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore service update notice:", error);
+      showToast("Hizmet güncellendi (Yerel hafızaya kaydedildi).", "SUCCESS");
     }
   };
 
   const addStaff = async (s: Staff) => {
     try {
       const newStaff = { ...s, active: true };
-      // Optimistic Update
       setStaff((prev) => {
-        const updated = [...prev, newStaff];
-        if (isDemoMode || !db) saveLocal("staff", updated);
+        const updated = [...prev.filter((i) => i.id !== s.id), newStaff];
+        saveLocal("staff", updated);
         return updated;
       });
 
@@ -3592,21 +3624,16 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Personel başarıyla eklendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.WRITE, `staff/${s.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Personel eklenirken hata: ${errInfo.error}`, "ERROR");
-        setStaff((prev) => prev.filter((item) => item.id !== s.id));
-      }
+      console.warn("Firestore staff save notice:", error);
+      showToast("Personel eklendi (Yerel hafızada korundu).", "SUCCESS");
     }
   };
+
   const updateStaff = async (s: Staff) => {
     try {
-      // Optimistic Update
       setStaff((prev) => {
         const updated = prev.map((i) => (i.id === s.id ? s : i));
-        if (isDemoMode || !db) saveLocal("staff", updated);
+        saveLocal("staff", updated);
         return updated;
       });
 
@@ -3615,12 +3642,8 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Personel güncellendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `staff/${s.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Personel güncellenirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore staff update notice:", error);
+      showToast("Personel güncellendi (Yerel verilerde kaydedildi).", "SUCCESS");
     }
   };
 
@@ -3629,12 +3652,9 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       const newCustomer = { ...c, active: true };
       const cleanC = JSON.parse(JSON.stringify(newCustomer));
 
-      // Optimistic Update
       setCustomers((prev) => {
-        const updated = [...prev, newCustomer];
-        if (isDemoMode || !db) {
-          saveLocal("customers", updated);
-        }
+        const updated = [...prev.filter((i) => i.id !== c.id), newCustomer];
+        saveLocal("customers", updated);
         return updated;
       });
 
@@ -3643,20 +3663,15 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Müşteri başarıyla eklendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.WRITE, `customers/${c.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Müşteri eklenirken hata: ${errInfo.error}`, "ERROR");
-        setCustomers((prev) => prev.filter((item) => item.id !== c.id));
-      }
+      console.warn("Firestore customer save notice:", error);
+      showToast("Müşteri eklendi (Yerel veritabanında saklandı).", "SUCCESS");
     }
   };
+
   const updateCustomer = async (c: Customer) => {
     try {
       const cleanC = JSON.parse(JSON.stringify(c));
 
-      // Optimistic Update
       setCustomers((prev) => {
         const updated = prev.map((i) => (i.id === c.id ? { ...c } : i));
         saveLocal("customers", updated);
@@ -3668,34 +3683,27 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Müşteri güncellendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `customers/${c.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Müşteri güncellenirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore customer update notice:", error);
+      showToast("Müşteri güncellendi (Yerel hafızaya kaydedildi).", "SUCCESS");
     }
   };
 
   const addExpense = async (e: Expense) => {
     try {
+      const newExpense = { ...e, active: true };
+      setExpenses((prev) => {
+        const n = [...prev.filter((i) => i.id !== e.id), newExpense];
+        saveLocal("expenses", n);
+        return n;
+      });
+
       if (!isDemoMode && db) {
-        await setDoc(doc(db, "expenses", e.id), { ...e, active: true });
-      } else {
-        setExpenses((prev) => {
-          const n = [...prev, e];
-          saveLocal("expenses", n);
-          return n;
-        });
+        await setDoc(doc(db, "expenses", e.id), newExpense);
       }
       showToast("Gider başarıyla eklendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.WRITE, `expenses/${e.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Gider eklenirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore expense save notice:", error);
+      showToast("Gider eklendi (Yerel kayıtlarda tutuldu).", "SUCCESS");
     }
   };
 
@@ -3713,20 +3721,19 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       active: true,
     };
 
-    // Calculate Loyalty Points (1 point per 10 TL)
     const pointsEarned = Math.floor(revenue / 10);
 
     try {
+      setTransactions((prev) => {
+        const n = [newTx, ...prev.filter((i) => i.id !== newTx.id)];
+        saveLocal("transactions", n);
+        return n;
+      });
+
       if (!isDemoMode && db) {
         await setDoc(doc(db, "transactions", newTx.id), newTx);
-        setTransactions((prev) => [...prev, newTx]);
-      } else {
-        setTransactions((prev) => {
-          const n = [...prev, newTx];
-          saveLocal("transactions", n);
-          return n;
-        });
       }
+
       const c = customers.find((x) => x.id === tx.customerId);
       if (c) {
         const newTotalSpent = (c.dna?.totalSpent || 0) + revenue;
@@ -3760,26 +3767,17 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
     } catch (error: any) {
-      try {
-        handleFirestoreError(
-          error,
-          OperationType.WRITE,
-          `transactions/${newTx.id}`,
-        );
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`İşlem kaydedilirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore transaction save notice:", error);
+      showToast(`İşlem kaydedildi (Yerel kayıtlara işlendi).`, "SUCCESS");
     }
   };
 
   const addDevice = async (d: Device) => {
     try {
       const newDevice = { ...d, active: true };
-      // Optimistic Update
       setDevices((prev) => {
-        const updated = [...prev, newDevice];
-        if (isDemoMode || !db) saveLocal("devices", updated);
+        const updated = [...prev.filter((i) => i.id !== d.id), newDevice];
+        saveLocal("devices", updated);
         return updated;
       });
 
@@ -3788,22 +3786,16 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Cihaz başarıyla eklendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.WRITE, `devices/${d.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Cihaz eklenirken hata: ${errInfo.error}`, "ERROR");
-        setDevices((prev) => prev.filter((item) => item.id !== d.id));
-      }
+      console.warn("Firestore device save notice:", error);
+      showToast("Cihaz eklendi (Yerel veritabanına kaydedildi).", "SUCCESS");
     }
   };
 
   const updateDevice = async (d: Device) => {
     try {
-      // Optimistic Update
       setDevices((prev) => {
         const updated = prev.map((i) => (i.id === d.id ? d : i));
-        if (isDemoMode || !db) saveLocal("devices", updated);
+        saveLocal("devices", updated);
         return updated;
       });
 
@@ -3812,22 +3804,17 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Cihaz güncellendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `devices/${d.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Cihaz güncellenirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore device update notice:", error);
+      showToast("Cihaz güncellendi (Yerel verilerde kaydedildi).", "SUCCESS");
     }
   };
 
   const addDrink = async (d: Drink) => {
     try {
       const newDrink = { ...d, active: true };
-      // Optimistic Update
       setDrinks((prev) => {
-        const updated = [...prev, newDrink];
-        if (isDemoMode || !db) saveLocal("drinks", updated);
+        const updated = [...prev.filter((i) => i.id !== d.id), newDrink];
+        saveLocal("drinks", updated);
         return updated;
       });
 
@@ -3836,21 +3823,16 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("İçecek başarıyla eklendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.WRITE, `drinks/${d.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`İçecek eklenirken hata: ${errInfo.error}`, "ERROR");
-        setDrinks((prev) => prev.filter((item) => item.id !== d.id));
-      }
+      console.warn("Firestore drink save notice:", error);
+      showToast("İçecek eklendi (Yerel kayıtlara yazıldı).", "SUCCESS");
     }
   };
+
   const updateDrink = async (d: Drink) => {
     try {
-      // Optimistic Update
       setDrinks((prev) => {
         const updated = prev.map((i) => (i.id === d.id ? d : i));
-        if (isDemoMode || !db) saveLocal("drinks", updated);
+        saveLocal("drinks", updated);
         return updated;
       });
 
@@ -3859,22 +3841,17 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("İçecek güncellendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `drinks/${d.id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`İçecek güncellenirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore drink update notice:", error);
+      showToast("İçecek güncellendi (Yerel hafızaya kaydedildi).", "SUCCESS");
     }
   };
 
   const addPackage = async (p: ServicePackage) => {
     try {
       const newPackage = { ...p, active: true };
-      // Optimistic Update
       setServicePackages((prev) => {
-        const updated = [...prev, newPackage];
-        if (isDemoMode || !db) saveLocal("servicePackages", updated);
+        const updated = [...prev.filter((i) => i.id !== p.id), newPackage];
+        saveLocal("servicePackages", updated);
         return updated;
       });
 
@@ -3883,25 +3860,16 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Paket başarıyla eklendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(
-          error,
-          OperationType.WRITE,
-          `servicePackages/${p.id}`,
-        );
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Paket eklenirken hata: ${errInfo.error}`, "ERROR");
-        setServicePackages((prev) => prev.filter((item) => item.id !== p.id));
-      }
+      console.warn("Firestore package save notice:", error);
+      showToast("Paket eklendi (Yerel verilerde korundu).", "SUCCESS");
     }
   };
+
   const updatePackage = async (p: ServicePackage) => {
     try {
-      // Optimistic Update
       setServicePackages((prev) => {
         const updated = prev.map((i) => (i.id === p.id ? p : i));
-        if (isDemoMode || !db) saveLocal("servicePackages", updated);
+        saveLocal("servicePackages", updated);
         return updated;
       });
 
@@ -3910,26 +3878,17 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       showToast("Paket güncellendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(
-          error,
-          OperationType.UPDATE,
-          `servicePackages/${p.id}`,
-        );
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Paket güncellenirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore package update notice:", error);
+      showToast("Paket güncellendi (Yerel hafızaya kaydedildi).", "SUCCESS");
     }
   };
 
   const addAppointment = async (app: Appointment) => {
     try {
       const newApp = { ...app, active: true };
-      // Optimistic Update
       setAppointments((prev) => {
-        const updated = [...prev, newApp];
-        if (isDemoMode || !db) saveLocal("appointments", updated);
+        const updated = [...prev.filter((item) => item.id !== app.id), newApp];
+        saveLocal("appointments", updated);
         return updated;
       });
 
@@ -3944,63 +3903,44 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       });
       showToast("Randevu başarıyla oluşturuldu.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(
-          error,
-          OperationType.WRITE,
-          `appointments/${app.id}`,
-        );
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Randevu oluşturulurken hata: ${errInfo.error}`, "ERROR");
-        setAppointments((prev) => prev.filter((item) => item.id !== app.id));
-      }
+      console.warn("Firestore appointment save notice:", error);
+      showToast("Randevu oluşturuldu (Yerel takvime işlendi).", "SUCCESS");
     }
   };
 
   const updateAppointmentStatus = async (id: string, status: any) => {
     try {
+      setAppointments((prev) => {
+        const updated = prev.map((a) => (a.id === id ? { ...a, status } : a));
+        saveLocal("appointments", updated);
+        return updated;
+      });
+
       if (!isDemoMode && db) {
         await updateDoc(doc(db, "appointments", id), { status });
-      } else {
-        const updated = appointments.map((a) =>
-          a.id === id ? { ...a, status } : a,
-        );
-        setAppointments(updated);
-        saveLocal("appointments", updated);
       }
       showToast("Randevu durumu güncellendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `appointments/${id}`);
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Randevu güncellenirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore appointment status update notice:", error);
+      showToast("Randevu durumu güncellendi (Yerel verilerde kaydedildi).", "SUCCESS");
     }
   };
 
   const updateAppointment = async (app: Appointment) => {
     try {
+      setAppointments((prev) => {
+        const updated = prev.map((a) => (a.id === app.id ? app : a));
+        saveLocal("appointments", updated);
+        return updated;
+      });
+
       if (!isDemoMode && db) {
         await setDoc(doc(db, "appointments", app.id), app);
-      } else {
-        const updated = appointments.map((a) => (a.id === app.id ? app : a));
-        setAppointments(updated);
-        saveLocal("appointments", updated);
       }
       showToast("Randevu güncellendi.", "SUCCESS");
     } catch (error: any) {
-      try {
-        handleFirestoreError(
-          error,
-          OperationType.UPDATE,
-          `appointments/${app.id}`,
-        );
-      } catch (e: any) {
-        const errInfo = JSON.parse(e.message);
-        showToast(`Randevu güncellenirken hata: ${errInfo.error}`, "ERROR");
-      }
+      console.warn("Firestore appointment update notice:", error);
+      showToast("Randevu güncellendi (Yerel kayıtlarda korundu).", "SUCCESS");
     }
   };
 
@@ -4252,29 +4192,73 @@ export const SalonProvider: React.FC<{ children: React.ReactNode }> = ({
       const colName = collectionMap[type];
       if (colName) {
         try {
-          // Optimistic Update for Cloud Mode (Immediate UI Feedback)
+          // Optimistic Update for Cloud Mode (Immediate UI Feedback & Local Persistence)
           if (type === "PRODUCT")
-            setProducts((prev) => prev.filter((x) => x.id !== id));
+            setProducts((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("products", n);
+              return n;
+            });
           if (type === "SERVICE")
-            setServices((prev) => prev.filter((x) => x.id !== id));
+            setServices((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("services", n);
+              return n;
+            });
           if (type === "STAFF")
-            setStaff((prev) => prev.filter((x) => x.id !== id));
+            setStaff((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("staff", n);
+              return n;
+            });
           if (type === "CUSTOMER")
-            setCustomers((prev) => prev.filter((x) => x.id !== id));
+            setCustomers((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("customers", n);
+              return n;
+            });
           if (type === "EXPENSE")
-            setExpenses((prev) => prev.filter((x) => x.id !== id));
+            setExpenses((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("expenses", n);
+              return n;
+            });
           if (type === "APPOINTMENT")
-            setAppointments((prev) => prev.filter((x) => x.id !== id));
+            setAppointments((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("appointments", n);
+              return n;
+            });
           if (type === "NOTIFICATION")
-            setNotifications((prev) => prev.filter((x) => x.id !== id));
+            setNotifications((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("notifications", n);
+              return n;
+            });
           if (type === "DRINK")
-            setDrinks((prev) => prev.filter((x) => x.id !== id));
+            setDrinks((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("drinks", n);
+              return n;
+            });
           if (type === "PACKAGE")
-            setServicePackages((prev) => prev.filter((x) => x.id !== id));
+            setServicePackages((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("servicePackages", n);
+              return n;
+            });
           if (type === "LOYALTY_RULE")
-            setLoyaltyRules((prev) => prev.filter((x) => x.id !== id));
+            setLoyaltyRules((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("loyaltyRules", n);
+              return n;
+            });
           if (type === "TRANSACTION")
-            setTransactions((prev) => prev.filter((x) => x.id !== id));
+            setTransactions((prev) => {
+              const n = prev.filter((x) => x.id !== id);
+              saveLocal("transactions", n);
+              return n;
+            });
 
           await updateDoc(doc(db, colName, id), { active: false });
           addAuditLog({

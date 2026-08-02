@@ -1,5 +1,5 @@
 
-import * as firebase from "firebase/app";
+import { initializeApp, getApps, getApp } from "firebase/app";
 import { 
   getFirestore, 
   initializeFirestore, 
@@ -99,9 +99,6 @@ export const handleFirestoreError = (error: unknown, operationType: OperationTyp
 };
 
 // --- ENVIRONMENT VARIABLES ---
-// Firebase configuration is loaded from firebase-applet-config.json or environment variables.
-// If these are missing, the app defaults to "Demo Mode".
-
 const firebaseConfig = {
   apiKey: firebaseAppletConfig.apiKey || import.meta.env.VITE_FIREBASE_API_KEY || "DEMO_MODE",
   authDomain: firebaseAppletConfig.authDomain || import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "DEMO_MODE",
@@ -111,29 +108,27 @@ const firebaseConfig = {
   appId: firebaseAppletConfig.appId || import.meta.env.VITE_FIREBASE_APP_ID || "DEMO_MODE"
 };
 
-// ---------------------------------------------------------
-
 // System stays in Demo Mode if API Key is missing or set to "DEMO_MODE".
 export let isDemoMode = !firebaseAppletConfig.apiKey || firebaseAppletConfig.apiKey === "DEMO_MODE" || firebaseAppletConfig.apiKey.includes("BURAYA_API_KEY") || firebaseAppletConfig.apiKey.includes("TODO_KEYHERE");
 
-let app;
+let app: any = null;
 let db: any = null;
 let auth: any = null;
 
 if (!isDemoMode) {
   try {
-    app = firebase.initializeApp(firebaseConfig);
-    
+    app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    const databaseId = (firebaseAppletConfig as any).firestoreDatabaseId || '(default)';
     try {
       // Modern Offline Persistence (Multi-Tab Support)
       db = initializeFirestore(app, {
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager()
         })
-      }, (firebaseAppletConfig as any).firestoreDatabaseId || '(default)');
+      }, databaseId);
     } catch (firestoreError) {
       console.warn("Persistent cache failed, falling back to memory cache:", firestoreError);
-      db = getFirestore(app, (firebaseAppletConfig as any).firestoreDatabaseId || '(default)');
+      db = getFirestore(app, databaseId);
     }
 
     auth = getAuth(app);
@@ -143,7 +138,9 @@ if (!isDemoMode) {
       try {
         await getDocFromServer(doc(db, 'systemConfig', 'connection-test'));
       } catch (error) {
-        // Silent fail for connection test
+        if (error instanceof Error && error.message.includes('the client is offline')) {
+          console.error("Please check your Firebase configuration.");
+        }
       }
     };
     testConnection();

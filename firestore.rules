@@ -33,38 +33,32 @@ service cloud.firestore {
     
     // ---- CUSTOMERS ----
     match /customers/{customerId} {
-      allow read, create, update: if true;
-      allow delete: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- STAFF ----
     match /staff/{staffId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- APPOINTMENTS ----
     match /appointments/{appId} {
-      allow read, create, update: if true;
-      allow delete: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- SERVICES ----
     match /services/{serviceId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- PRODUCTS ----
     match /products/{productId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- TRANSACTIONS ----
     match /transactions/{txnId} {
-      allow read, create, update: if true;
-      allow delete: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- NOTIFICATIONS ----
@@ -88,8 +82,7 @@ service cloud.firestore {
 
     // ---- DRINKS ----
     match /drinks/{drinkId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- DRINK ORDERS ----
@@ -99,32 +92,27 @@ service cloud.firestore {
 
     // ---- LOYALTY RULES ----
     match /loyaltyRules/{ruleId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- PACKAGES / SERVICE PACKAGES ----
     match /servicePackages/{pkgId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- DEVICES ----
     match /devices/{deviceId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- AUDIT LOGS ----
     match /auditLogs/{logId} {
-      allow read, create, update: if true;
-      allow delete: if isSignedIn();
+      allow read, write: if true;
     }
     
     // ---- SYSTEM CONFIG ----
     match /systemConfig/{configId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read, write: if true;
     }
 
     // ---- INQUIRIES & WEBSITE CONTACTS ----

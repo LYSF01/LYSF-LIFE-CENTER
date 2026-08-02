@@ -62,7 +62,7 @@ export const Inventory: React.FC = () => {
     setShowForm(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!formData.name) {
       showToast('Lütfen ürün adını giriniz.', 'ERROR');
       return;
@@ -90,7 +90,11 @@ export const Inventory: React.FC = () => {
       lastAuditDate: new Date().toISOString(),
       active: true
     };
-    editItem ? updateProduct(pData) : addProduct(pData);
+    if (editItem) {
+      await updateProduct(pData);
+    } else {
+      await addProduct(pData);
+    }
     setShowForm(false);
   };
 

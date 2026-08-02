@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useSalon } from '../store/SalonContext';
-import { Plus, Trash2, Edit, Scissors, Users, Monitor, X, Check, Key, FileText, ShieldCheck, Coffee, Clock, Banknote, Percent, Zap, Link, Heart, Star, Award, Gift, CreditCard, Package, BrainCircuit, RefreshCw, Cpu, Activity, Sparkles } from 'lucide-react';
+import { Plus, Trash2, Edit, Scissors, Users, Monitor, X, Check, Key, FileText, ShieldCheck, Coffee, Clock, Banknote, Percent, Zap, Link, Heart, Star, Award, Gift, CreditCard, Package, BrainCircuit, RefreshCw, Cpu, Activity, Sparkles, Crown } from 'lucide-react';
 import { Service, Staff, Drink, UserRole, LoyaltyRule, MembershipTier, ServicePackage } from '../types';
 import { generateSystemEvolution } from '../services/geminiService';
 
@@ -37,6 +37,17 @@ export const SystemManagement: React.FC = () => {
   const [localLoyaltyRate, setLocalLoyaltyRate] = useState(loyaltyRate);
   const [localTierLimits, setLocalTierLimits] = useState(tierLimits);
   const [saved, setSaved] = useState(false);
+  const [appliedTier, setAppliedTier] = useState<string | null>(null);
+
+  const applySingleTierLimit = (tierKey: keyof typeof tierLimits, newLimit: number) => {
+    const updatedLimits = { ...localTierLimits, [tierKey]: newLimit };
+    setLocalTierLimits(updatedLimits);
+    updateLoyaltySettings(localLoyaltyRate, loyaltyRules, updatedLimits);
+    setAppliedTier(tierKey);
+    setTimeout(() => {
+      setAppliedTier(null);
+    }, 2000);
+  };
   const [isEvolving, setIsEvolving] = useState(false);
   const [uptime, setUptime] = useState('00:00:00');
 
@@ -278,52 +289,106 @@ export const SystemManagement: React.FC = () => {
         )}
 
         {activeTab === 'LOYALTY' && (
-          <div className="space-y-12 animate-in slide-in-from-bottom-5">
-             <div className="grid grid-cols-1 xl:grid-cols-2 gap-10">
-                 {/* PUAN ORANI */}
-                 <div className="bg-slate-50 p-10 rounded-[3rem] border border-slate-200">
-                    <h3 className="text-xl font-black italic mb-6">Genel Puan Oranı</h3>
-                    <div className="flex items-center gap-6">
-                       <div className="flex-1">
-                          <label className="text-[10px] font-black uppercase text-slate-400 mb-2 block">Cirodan % Kaç Puan?</label>
-                          <input type="number" value={localLoyaltyRate} onChange={(e) => setLocalLoyaltyRate(Number(e.target.value))} className="w-full p-5 bg-white rounded-2xl font-black text-3xl outline-none focus:ring-2 focus:ring-slate-900" />
-                       </div>
-                    </div>
-                    <p className="mt-4 text-xs text-slate-400 italic">Örn: %5 ise, 1000 TL işlemde 50 Puan kazanılır.</p>
-                 </div>
-
-                 {/* KART LİMİTLERİ (5 SEVİYE) */}
-                 <div className="bg-slate-900 text-white p-10 rounded-[3rem] shadow-2xl relative overflow-hidden">
-                    <CreditCard className="absolute top-10 right-10 opacity-10" size={120} />
-                    <h3 className="text-xl font-black italic mb-6 relative z-10 flex items-center gap-3"><Award className="text-amber-400"/> VIP Kart & Sadakat Limitleri (5 Seviye)</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 relative z-10">
-                        <div>
-                            <label className="text-[9px] font-black uppercase text-amber-600 mb-1 block">BRONZE EŞİĞİ (TL)</label>
-                            <input type="number" aria-label="Bronze Seviye Eşiği" value={localTierLimits?.BRONZE ?? 0} onChange={e => setLocalTierLimits({...localTierLimits, BRONZE: Number(e.target.value)})} className="w-full p-3 bg-white/10 rounded-xl font-bold text-white outline-none border border-amber-800/50" />
-                        </div>
-                        <div>
-                            <label className="text-[9px] font-black uppercase text-slate-300 mb-1 block">SILVER EŞİĞİ (TL)</label>
-                            <input type="number" aria-label="Silver Seviye Eşiği" value={localTierLimits?.SILVER ?? 5000} onChange={e => setLocalTierLimits({...localTierLimits, SILVER: Number(e.target.value)})} className="w-full p-3 bg-white/10 rounded-xl font-bold text-white outline-none border border-white/20" />
-                        </div>
-                        <div>
-                            <label className="text-[9px] font-black uppercase text-amber-400 mb-1 block">GOLD EŞİĞİ (TL)</label>
-                            <input type="number" aria-label="Gold Seviye Eşiği" value={localTierLimits?.GOLD ?? 15000} onChange={e => setLocalTierLimits({...localTierLimits, GOLD: Number(e.target.value)})} className="w-full p-3 bg-white/10 rounded-xl font-bold text-white outline-none border border-amber-500/50" />
-                        </div>
-                        <div>
-                            <label className="text-[9px] font-black uppercase text-indigo-300 mb-1 block">PLATINUM EŞİĞİ (TL)</label>
-                            <input type="number" aria-label="Platinum Seviye Eşiği" value={localTierLimits?.PLATINUM ?? 30000} onChange={e => setLocalTierLimits({...localTierLimits, PLATINUM: Number(e.target.value)})} className="w-full p-3 bg-white/10 rounded-xl font-bold text-white outline-none border border-indigo-400/50" />
-                        </div>
-                        <div>
-                            <label className="text-[9px] font-black uppercase text-rose-500 mb-1 block">BLACK VIP EŞİĞİ (TL)</label>
-                            <input type="number" aria-label="Black VIP Seviye Eşiği" value={localTierLimits?.BLACK_VIP ?? 50000} onChange={e => setLocalTierLimits({...localTierLimits, BLACK_VIP: Number(e.target.value)})} className="w-full p-3 bg-white/10 rounded-xl font-bold text-white outline-none border border-rose-500/50" />
-                        </div>
-                    </div>
-                 </div>
+          <div className="space-y-10 animate-in slide-in-from-bottom-5">
+             {/* PUAN ORANI */}
+             <div className="bg-slate-50 p-6 md:p-8 rounded-[2.5rem] border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div>
+                   <h3 className="text-lg md:text-xl font-black italic text-slate-900">Genel Puan Oranı</h3>
+                   <p className="text-xs text-slate-500 mt-1">Örn: %5 ise, 1000 TL işlem yapan müşteri 50 Puan kazanır.</p>
+                </div>
+                <div className="flex items-center gap-4 w-full md:w-auto">
+                   <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shadow-sm w-full md:w-48">
+                      <Percent size={18} className="text-amber-500" />
+                      <input 
+                        type="number" 
+                        value={localLoyaltyRate} 
+                        onChange={(e) => setLocalLoyaltyRate(Number(e.target.value))} 
+                        className="w-full font-black text-xl text-slate-900 outline-none bg-transparent" 
+                      />
+                   </div>
+                   <button 
+                     onClick={handleLoyaltySettingsUpdate} 
+                     className="px-6 py-3 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-slate-800 transition-all shrink-0 shadow-md"
+                   >
+                     Kaydet
+                   </button>
+                </div>
              </div>
 
-             {/* KAYDET BUTONU */}
+             {/* KART LİMİTLERİ (.system-settings-loyalty-panel) (5 KADEMELİ KART YAPISI) */}
+             <div className="system-settings-loyalty-panel bg-slate-900 text-white p-6 md:p-10 rounded-[3rem] shadow-2xl relative overflow-hidden space-y-8">
+                <CreditCard className="absolute top-10 right-10 opacity-10 pointer-events-none" size={140} />
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative z-10 border-b border-white/10 pb-6">
+                   <div>
+                      <h3 className="text-xl md:text-2xl font-black italic flex items-center gap-3 text-white">
+                         <Award className="text-amber-400" /> VIP Kart & Sadakat Limit Yapılandırması (5 Kademe)
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1">Her kademenin harcama baraj eşiğini yapılandırın ve anında uygulayın.</p>
+                   </div>
+                   <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 px-4 py-2 rounded-full text-amber-400 text-xs font-bold">
+                      <Sparkles size={14} className="animate-spin text-amber-400" /> İyimser Güncelleme Aktif
+                   </div>
+                </div>
+
+                {/* 5 KADEME KART İZGARASI */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 relative z-10">
+                   {[
+                     { key: 'BRONZE', name: 'BRONZE', color: 'from-amber-900/80 to-slate-900', border: 'border-amber-700/50', badge: 'bg-amber-800/80 text-amber-100', defaultVal: 0, desc: 'Giriş Seviyesi' },
+                     { key: 'SILVER', name: 'SILVER', color: 'from-slate-800 to-slate-900', border: 'border-slate-500/50', badge: 'bg-slate-700 text-slate-100', defaultVal: 5000, desc: 'Gümüş Üye' },
+                     { key: 'GOLD', name: 'GOLD', color: 'from-amber-600/60 to-slate-900', border: 'border-amber-500/50', badge: 'bg-amber-400 text-slate-950 font-black', defaultVal: 15000, desc: 'Altın Üye' },
+                     { key: 'PLATINUM', name: 'PLATINUM', color: 'from-indigo-900/80 to-slate-900', border: 'border-indigo-400/50', badge: 'bg-indigo-500 text-white', defaultVal: 30000, desc: 'Platin Üye' },
+                     { key: 'BLACK_VIP', name: 'BLACK VIP', color: 'from-black to-slate-950', border: 'border-amber-500/60', badge: 'bg-black border border-amber-500/60 text-amber-400', defaultVal: 50000, desc: 'Prestij VIP Üye' }
+                   ].map(tier => {
+                     const isApplied = appliedTier === tier.key;
+                     const val = localTierLimits?.[tier.key as keyof typeof localTierLimits] ?? tier.defaultVal;
+
+                     return (
+                       <div key={tier.key} className={`bg-gradient-to-b ${tier.color} p-5 rounded-3xl border ${tier.border} shadow-xl flex flex-col justify-between relative overflow-hidden group hover:scale-[1.02] transition-all duration-300`}>
+                         <div>
+                            <div className="flex justify-between items-center mb-3">
+                               <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${tier.badge}`}>
+                                  {tier.name}
+                               </span>
+                               <Crown size={16} className="text-amber-400 opacity-80" />
+                            </div>
+                            <p className="text-[10px] font-medium text-slate-400 mb-4">{tier.desc}</p>
+                            <label className="text-[9px] font-black uppercase text-slate-300 mb-1.5 block">Harcama Eşiği (TL)</label>
+                            <div className="relative">
+                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">₺</span>
+                               <input 
+                                 type="number" 
+                                 aria-label={`${tier.name} Seviye Eşiği`} 
+                                 value={val} 
+                                 onChange={e => setLocalTierLimits({ ...localTierLimits, [tier.key]: Number(e.target.value) })} 
+                                 className="w-full pl-7 pr-3 py-2.5 bg-white/10 rounded-xl font-bold text-white outline-none border border-white/20 focus:border-amber-400 transition-all text-sm" 
+                               />
+                            </div>
+                         </div>
+                         <button 
+                           onClick={() => applySingleTierLimit(tier.key as any, val)} 
+                           className={`mt-5 w-full py-2.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md ${
+                             isApplied 
+                               ? 'bg-emerald-500 text-white shadow-emerald-500/50 scale-105' 
+                               : 'bg-white/10 hover:bg-amber-400 text-white hover:text-slate-950 border border-white/20'
+                           }`}
+                         >
+                           {isApplied ? (
+                             <>
+                               <Check size={14} className="animate-bounce" /> Uygulandı!
+                             </>
+                           ) : (
+                             'Uygula'
+                           )}
+                         </button>
+                       </div>
+                     );
+                   })}
+                </div>
+             </div>
+
+             {/* GENEL KAYDET BUTONU */}
              <button onClick={handleLoyaltySettingsUpdate} className="w-full py-6 bg-emerald-500 text-white rounded-[2rem] font-black text-xl hover:bg-emerald-600 transition-all shadow-xl">
-                 {saved ? <span className="flex items-center justify-center gap-2"><Check /> AYARLAR KAYDEDİLDİ</span> : 'AYARLARI VE LİMİTLERİ GÜNCELLE'}
+                 {saved ? <span className="flex items-center justify-center gap-2"><Check /> TÜM KADEMELER VE AYARLAR GÜNCELLENDİ</span> : 'TÜM SADAKAT LİMİTLERİNİ KAYDET'}
              </button>
 
              {/* ÖDÜL KURALLARI LİSTESİ */}
@@ -699,7 +764,7 @@ export const SystemManagement: React.FC = () => {
       {/* PACKAGE MODAL */}
       {showPackageModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-lg p-6">
-          <form onSubmit={handlePackageSubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[4rem] p-16 space-y-8 animate-in zoom-in-95 shadow-3xl">
+          <form onSubmit={handlePackageSubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[2rem] sm:rounded-[3rem] md:rounded-[4rem] p-6 sm:p-10 md:p-16 space-y-6 sm:space-y-8 animate-in zoom-in-95 shadow-3xl max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-4xl font-black tracking-tighter italic flex items-center gap-4"><Package className="text-indigo-500" /> Paket Oluştur</h3>
               <button type="button" onClick={() => setShowPackageModal(false)} className="p-4 bg-slate-100 rounded-full hover:bg-rose-500 hover:text-white transition-all"><X /></button>
@@ -730,7 +795,7 @@ export const SystemManagement: React.FC = () => {
       {/* LOYALTY MODAL */}
       {showLoyaltyModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-lg p-6">
-          <form onSubmit={handleLoyaltySubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[4rem] p-16 space-y-8 animate-in zoom-in-95 shadow-3xl">
+          <form onSubmit={handleLoyaltySubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[2rem] sm:rounded-[3rem] md:rounded-[4rem] p-6 sm:p-10 md:p-16 space-y-6 sm:space-y-8 animate-in zoom-in-95 shadow-3xl max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-4xl font-black tracking-tighter italic flex items-center gap-4"><Award className="text-amber-500" /> Kural Belirle</h3>
               <button type="button" onClick={() => setShowLoyaltyModal(false)} className="p-4 bg-slate-100 rounded-full hover:bg-amber-500 hover:text-white transition-all"><X /></button>
@@ -769,7 +834,7 @@ export const SystemManagement: React.FC = () => {
       {/* SERVICE MODAL */}
       {showServiceModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-lg p-6">
-          <form onSubmit={handleServiceSubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[4rem] p-16 space-y-8 animate-in zoom-in-95 shadow-3xl">
+          <form onSubmit={handleServiceSubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[2rem] sm:rounded-[3rem] md:rounded-[4rem] p-6 sm:p-10 md:p-16 space-y-6 sm:space-y-8 animate-in zoom-in-95 shadow-3xl max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-4xl font-black tracking-tighter italic">Hizmet Tanımla</h3>
               <button type="button" onClick={() => setShowServiceModal(false)} className="p-4 bg-slate-100 rounded-full"><X /></button>
@@ -806,7 +871,7 @@ export const SystemManagement: React.FC = () => {
       {/* STAFF MODAL */}
       {showStaffModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-lg p-6">
-          <form onSubmit={handleStaffSubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[4rem] p-16 space-y-8 animate-in zoom-in-95 shadow-3xl">
+          <form onSubmit={handleStaffSubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[2rem] sm:rounded-[3rem] md:rounded-[4rem] p-6 sm:p-10 md:p-16 space-y-6 sm:space-y-8 animate-in zoom-in-95 shadow-3xl max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-4xl font-black tracking-tighter italic">Personel</h3>
               <button type="button" onClick={() => setShowStaffModal(false)} className="p-4 bg-slate-100 rounded-full"><X /></button>
@@ -834,7 +899,7 @@ export const SystemManagement: React.FC = () => {
       {/* DRINK MODAL */}
       {showDrinkModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-lg p-6">
-          <form onSubmit={handleDrinkSubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[4rem] p-16 space-y-8 animate-in zoom-in-95 shadow-3xl">
+          <form onSubmit={handleDrinkSubmit} className="bg-white text-slate-900 w-full max-w-xl rounded-[2rem] sm:rounded-[3rem] md:rounded-[4rem] p-6 sm:p-10 md:p-16 space-y-6 sm:space-y-8 animate-in zoom-in-95 shadow-3xl max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-4xl font-black tracking-tighter italic">İçecek</h3>
               <button type="button" onClick={() => setShowDrinkModal(false)} className="p-4 bg-slate-100 rounded-full"><X /></button>

@@ -10,7 +10,7 @@ import {
   Upload, FileSpreadsheet, Printer, AlertCircle, CreditCard, Star, QrCode, Package,
   CalendarClock, Coffee, MessageCircle, CheckCircle2, History, Banknote, Image, Camera, Stamp, CalendarPlus, MoreHorizontal, Trophy, Minus, RefreshCw, Gift, Sparkles, PenTool, Lock, Eye, TrendingUp, Activity, Receipt,
   Loader2, ArrowDown, Copy, CheckSquare, Square, Send, Video, UserCheck, Clock, Sun, Apple,
-  BrainCircuit, Heart, Ghost, AlertTriangle
+  BrainCircuit, Heart, Ghost, AlertTriangle, Crown
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { isDemoMode } from '../firebaseConfig';
@@ -640,11 +640,14 @@ export const CustomerCRM: React.FC = () => {
                     </button>
                     
                     <div className="text-right">
-                       <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.2em] border shadow-sm ${
-                         customer.tier === MembershipTier.BLACK_VIP ? 'bg-slate-900 border-slate-800 text-white' : 
-                         customer.tier === MembershipTier.PLATINUM ? 'bg-amber-100 border-amber-200 text-amber-700' : 
-                         'bg-slate-50 border-slate-100 text-slate-500'
+                       <span className={`loyalty-status-card px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.2em] border shadow-sm relative transition-all duration-500 ${
+                         customer.tier === MembershipTier.BLACK_VIP ? 'bg-slate-900 border-slate-800 text-amber-400 shadow-amber-500/10' : 
+                         customer.tier === MembershipTier.PLATINUM ? 'bg-amber-100 border-amber-300 text-amber-800' : 
+                         customer.tier === MembershipTier.GOLD ? 'bg-amber-50 border-amber-200 text-amber-700' :
+                         customer.tier === MembershipTier.SILVER ? 'bg-slate-100 border-slate-200 text-slate-700' :
+                         'bg-amber-900/10 border-amber-800/20 text-amber-800'
                        }`}>
+                         <Sparkles size={11} className="mr-1 inline-block text-amber-400 animate-pulse" />
                          {customer.tier}
                        </span>
                        <div className="mt-4 flex flex-col items-end gap-1">
@@ -887,7 +890,17 @@ export const CustomerCRM: React.FC = () => {
                         <div className="w-16 h-16 md:w-24 md:h-24 md:mx-auto bg-slate-900 text-white rounded-[1.5rem] md:rounded-[2.5rem] flex items-center justify-center text-2xl md:text-3xl font-black shadow-xl md:mb-4 shrink-0">{displayCustomer.fullName.charAt(0)}</div>
                         <div className="text-left md:text-center">
                             <h3 className="text-lg md:text-xl font-black text-slate-900 italic leading-tight">{displayCustomer.fullName}</h3>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{displayCustomer.tier} Member</p>
+                            <div className="mt-1 flex items-center justify-start md:justify-center">
+                               <span className={`loyalty-status-card px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border shadow-sm ${
+                                 displayCustomer.tier === MembershipTier.BLACK_VIP ? 'bg-slate-900 border-slate-800 text-amber-400' : 
+                                 displayCustomer.tier === MembershipTier.PLATINUM ? 'bg-amber-100 border-amber-300 text-amber-800' : 
+                                 displayCustomer.tier === MembershipTier.GOLD ? 'bg-amber-50 border-amber-200 text-amber-700' :
+                                 'bg-slate-100 border-slate-200 text-slate-700'
+                               }`}>
+                                 <Crown size={12} className="mr-1 inline-block text-amber-400" />
+                                 {displayCustomer.tier} Member
+                               </span>
+                             </div>
                         </div>
                     </div>
                     <div className="flex flex-row md:flex-col overflow-x-auto md:overflow-visible space-x-2 md:space-x-0 md:space-y-2 mb-4 md:mb-10 pb-2 md:pb-0 no-scrollbar">
@@ -1788,7 +1801,7 @@ export const CustomerCRM: React.FC = () => {
 
               {/* Form Content */}
               <div className="flex-1 overflow-y-auto p-6 sm:p-8 md:p-10 no-scrollbar bg-slate-50/30">
-                <form id="customerForm" onSubmit={(e) => {
+                <form id="customerForm" onSubmit={async (e) => {
                   e.preventDefault();
                   const fd = new FormData(e.target as HTMLFormElement);
                   const c: any = { 
@@ -1830,7 +1843,11 @@ export const CustomerCRM: React.FC = () => {
                           notes: fd.get('medicalNotes') as string
                       }
                   };
-                  editItem ? updateCustomer(c) : addCustomer(c);
+                  if (editItem) {
+                    await updateCustomer(c);
+                  } else {
+                    await addCustomer(c);
+                  }
                   setShowModal(false);
                 }} className="space-y-12">
                   
